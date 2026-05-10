@@ -1,0 +1,1330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ITT 308 – Comprehensive Quiz</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #141720;
+    --surface2: #1c2030;
+    --border: #272d3e;
+    --accent: #5b8dee;
+    --accent2: #7c4dff;
+    --correct: #22c55e;
+    --wrong: #ef4444;
+    --text: #e8eaf2;
+    --muted: #7a8099;
+    --glow: rgba(91,141,238,0.18);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 16px 60px;
+    position: relative;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    top: -200px; left: 50%; transform: translateX(-50%);
+    width: 700px; height: 400px;
+    background: radial-gradient(ellipse at center, rgba(91,141,238,0.12) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  header {
+    width: 100%; max-width: 760px;
+    padding: 36px 0 20px;
+    display: flex; flex-direction: column; gap: 6px;
+    position: relative; z-index: 1;
+  }
+  .label { font-size: 11px; letter-spacing: 3px; color: var(--accent); text-transform: uppercase; }
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(26px, 5vw, 40px);
+    font-weight: 800;
+    line-height: 1.1;
+    background: linear-gradient(135deg, #e8eaf2 0%, #5b8dee 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .subtitle { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+  /* Progress */
+  .progress-wrap {
+    width: 100%; max-width: 760px;
+    margin-bottom: 20px;
+    position: relative; z-index: 1;
+  }
+  .progress-meta {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 10px; font-size: 12px; color: var(--muted);
+  }
+  .q-counter { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; color: var(--text); }
+  .score-badge {
+    display: flex; gap: 14px;
+  }
+  .score-badge span { display: flex; align-items: center; gap: 5px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .dot.c { background: var(--correct); }
+  .dot.w { background: var(--wrong); }
+  .progress-bar-bg {
+    height: 4px; background: var(--border); border-radius: 4px; overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+    border-radius: 4px;
+    transition: width 0.5s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  /* Card */
+  .card {
+    width: 100%; max-width: 760px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 32px 32px 28px;
+    position: relative; z-index: 1;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.4);
+    animation: cardIn 0.35s cubic-bezier(0.4,0,0.2,1);
+  }
+  @keyframes cardIn {
+    from { opacity: 0; transform: translateY(18px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .category-tag {
+    display: inline-block;
+    font-size: 10px; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--accent); background: rgba(91,141,238,0.1);
+    border: 1px solid rgba(91,141,238,0.25);
+    padding: 3px 10px; border-radius: 30px;
+    margin-bottom: 16px;
+  }
+
+  .question-text {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(16px, 2.5vw, 20px);
+    font-weight: 600;
+    line-height: 1.5;
+    color: var(--text);
+    margin-bottom: 28px;
+  }
+
+  .options-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 560px) { .options-grid { grid-template-columns: 1fr; } }
+
+  .option-btn {
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    text-align: left;
+    cursor: pointer;
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--text);
+    transition: border-color 0.18s, background 0.18s, transform 0.12s;
+    display: flex; align-items: flex-start; gap: 12px;
+    line-height: 1.5;
+    position: relative; overflow: hidden;
+  }
+  .option-btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: rgba(91,141,238,0.08);
+    transform: translateY(-1px);
+  }
+  .option-btn:disabled { cursor: default; }
+  .opt-letter {
+    min-width: 24px; height: 24px;
+    border-radius: 6px;
+    background: var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-size: 11px; font-weight: 700;
+    color: var(--muted);
+    flex-shrink: 0; margin-top: 1px;
+    transition: background 0.18s, color 0.18s;
+  }
+  .option-btn.correct {
+    border-color: var(--correct);
+    background: rgba(34,197,94,0.08);
+  }
+  .option-btn.correct .opt-letter {
+    background: var(--correct); color: #fff;
+  }
+  .option-btn.wrong {
+    border-color: var(--wrong);
+    background: rgba(239,68,68,0.08);
+  }
+  .option-btn.wrong .opt-letter {
+    background: var(--wrong); color: #fff;
+  }
+  .option-btn.reveal-correct {
+    border-color: var(--correct);
+    background: rgba(34,197,94,0.05);
+  }
+  .option-btn.reveal-correct .opt-letter {
+    background: rgba(34,197,94,0.3); color: var(--correct);
+  }
+
+  /* Explanation */
+  .explanation {
+    margin-top: 20px;
+    padding: 16px 18px;
+    border-radius: 10px;
+    border-left: 3px solid var(--accent);
+    background: rgba(91,141,238,0.06);
+    font-size: 13px;
+    line-height: 1.7;
+    color: #b0b8d0;
+    animation: fadeUp 0.3s ease;
+    display: none;
+  }
+  .explanation.show { display: block; }
+  .explanation.correct-exp { border-left-color: var(--correct); background: rgba(34,197,94,0.06); }
+  .explanation.wrong-exp { border-left-color: var(--wrong); background: rgba(239,68,68,0.06); }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .exp-verdict {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px; font-weight: 700;
+    margin-bottom: 6px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .exp-verdict.c { color: var(--correct); }
+  .exp-verdict.w { color: var(--wrong); }
+
+  /* Next button */
+  .next-btn {
+    margin-top: 24px;
+    width: 100%;
+    padding: 14px;
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    border: none; border-radius: 10px;
+    font-family: 'Syne', sans-serif;
+    font-size: 15px; font-weight: 700;
+    color: #fff; cursor: pointer;
+    display: none;
+    align-items: center; justify-content: center; gap: 8px;
+    transition: opacity 0.18s, transform 0.12s;
+    box-shadow: 0 4px 20px rgba(91,141,238,0.25);
+  }
+  .next-btn.show { display: flex; }
+  .next-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+  .next-btn:active { transform: translateY(0); }
+
+  /* Results screen */
+  #results {
+    display: none;
+    width: 100%; max-width: 760px;
+    position: relative; z-index: 1;
+    animation: cardIn 0.4s ease;
+  }
+  .result-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 40px 32px;
+    text-align: center;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.4);
+  }
+  .result-score-ring {
+    width: 140px; height: 140px;
+    margin: 0 auto 24px;
+    position: relative;
+  }
+  .result-score-ring svg { transform: rotate(-90deg); }
+  .ring-bg { fill: none; stroke: var(--border); stroke-width: 10; }
+  .ring-fill { fill: none; stroke-width: 10; stroke-linecap: round;
+    stroke-dasharray: 376; transition: stroke-dashoffset 1s cubic-bezier(0.4,0,0.2,1); }
+  .ring-text {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .ring-num {
+    font-family: 'Syne', sans-serif; font-size: 36px; font-weight: 800;
+    background: linear-gradient(135deg, #e8eaf2, var(--accent));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .ring-label { font-size: 11px; color: var(--muted); letter-spacing: 1px; }
+  .result-title {
+    font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800;
+    margin-bottom: 8px;
+  }
+  .result-sub { font-size: 13px; color: var(--muted); margin-bottom: 28px; }
+  .result-stats {
+    display: flex; gap: 16px; justify-content: center; margin-bottom: 28px; flex-wrap: wrap;
+  }
+  .stat-pill {
+    padding: 10px 20px; border-radius: 30px;
+    font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700;
+    border: 1.5px solid;
+  }
+  .stat-pill.c { border-color: var(--correct); color: var(--correct); background: rgba(34,197,94,0.08); }
+  .stat-pill.w { border-color: var(--wrong); color: var(--wrong); background: rgba(239,68,68,0.08); }
+  .stat-pill.t { border-color: var(--accent); color: var(--accent); background: rgba(91,141,238,0.08); }
+  .restart-btn {
+    padding: 14px 36px;
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    border: none; border-radius: 10px;
+    font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700;
+    color: #fff; cursor: pointer;
+    box-shadow: 0 4px 20px rgba(91,141,238,0.3);
+    transition: opacity 0.18s;
+  }
+  .restart-btn:hover { opacity: 0.88; }
+
+  /* quiz wrapper */
+  #quiz-wrap { width: 100%; max-width: 760px; position: relative; z-index: 1; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="label">APJ Abdul Kalam Technological University</div>
+  <h1>ITT 308 · Comprehensive Quiz</h1>
+  <div class="subtitle">Data Structures · OOP · DBMS · OS · Networks · GATE MCQs — shuffled every session</div>
+</header>
+
+<div id="quiz-wrap">
+  <div class="progress-wrap">
+    <div class="progress-meta">
+      <span class="q-counter" id="q-counter">Q 1 / 50</span>
+      <div class="score-badge">
+        <span><span class="dot c"></span><span id="score-c">0</span> correct</span>
+        <span><span class="dot w"></span><span id="score-w">0</span> wrong</span>
+      </div>
+    </div>
+    <div class="progress-bar-bg"><div class="progress-bar-fill" id="prog-fill" style="width:0%"></div></div>
+  </div>
+
+  <div class="card" id="q-card">
+    <div class="category-tag" id="q-cat">Category</div>
+    <div class="question-text" id="q-text">Loading…</div>
+    <div class="options-grid" id="opts"></div>
+    <div class="explanation" id="explanation">
+      <div class="exp-verdict" id="exp-verdict"></div>
+      <div id="exp-body"></div>
+    </div>
+    <button class="next-btn" id="next-btn" onclick="nextQuestion()">Next Question →</button>
+  </div>
+</div>
+
+<div id="results">
+  <div class="result-card">
+    <div class="result-score-ring">
+      <svg width="140" height="140" viewBox="0 0 140 140">
+        <circle class="ring-bg" cx="70" cy="70" r="60"/>
+        <circle class="ring-fill" id="ring-fill" cx="70" cy="70" r="60" stroke="url(#rg)"/>
+        <defs>
+          <linearGradient id="rg" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#7c4dff"/>
+            <stop offset="100%" stop-color="#5b8dee"/>
+          </linearGradient>
+        </defs>
+      </svg>
+      <div class="ring-text">
+        <span class="ring-num" id="ring-pct">0%</span>
+        <span class="ring-label">SCORE</span>
+      </div>
+    </div>
+    <div class="result-title" id="res-title">Quiz Complete!</div>
+    <div class="result-sub" id="res-sub">Here's how you did:</div>
+    <div class="result-stats">
+      <div class="stat-pill t" id="res-total">50 Questions</div>
+      <div class="stat-pill c" id="res-correct">0 Correct</div>
+      <div class="stat-pill w" id="res-wrong">0 Wrong</div>
+    </div>
+    <button class="restart-btn" onclick="startQuiz()">Restart Shuffled Quiz ↺</button>
+  </div>
+</div>
+
+<script>
+const ALL_QUESTIONS = [
+  // ── DATA STRUCTURES ───────────────────────────────────────────────
+  { cat:"Data Structures", q:"Which of the following properties is associated with a queue?",
+    opts:["First In Last Out","First In First Out","Last In First Out","Last In Last Out"], ans:1,
+    exp:"A queue follows FIFO (First In First Out) — the element inserted first is the first to be removed, like a real-life queue." },
+  { cat:"Data Structures", q:"What is the need for a circular queue?",
+    opts:["Effective usage of memory","Easier computations","To delete elements based on priority","Implement LIFO principle in queues"], ans:0,
+    exp:"Circular queues reuse the empty spaces left by dequeued elements at the front, making memory utilization more efficient compared to a linear queue." },
+  { cat:"Data Structures", q:"A linear collection of data elements where the linear node is given by means of pointer is called:",
+    opts:["Linked list","Node list","Primitive list","Unordered list"], ans:0,
+    exp:"A linked list stores data in nodes, where each node holds data and a pointer (reference) to the next node, forming a linear chain." },
+  { cat:"Data Structures", q:"In a stack, if a user tries to remove an element from an empty stack it is called:",
+    opts:["Underflow","Empty collection","Overflow","Garbage Collection"], ans:0,
+    exp:"Underflow occurs when a pop operation is attempted on an empty stack. Overflow is the opposite — pushing onto a full stack." },
+  { cat:"Data Structures", q:"Which of the following is NOT an application of stack?",
+    opts:["A parenthesis balancing program","Tracking of local variables at runtime","Compiler Syntax Analyzer","Data transfer between two asynchronous processes"], ans:3,
+    exp:"Data transfer between asynchronous processes is done via queues (FIFO), not stacks. Stacks are used for expression evaluation, backtracking, and recursion." },
+  { cat:"Data Structures", q:"What is the value of the postfix expression: 6 3 2 4 + – *",
+    opts:["1","40","74","-18"], ans:3,
+    exp:"Step-by-step: Push 6,3,2,4. '+' → 2+4=6. '–' → 3-6=-3. '*' → 6×(-3)=-18." },
+  { cat:"Data Structures", q:"What happens when you pop from an empty stack using Stack ADT in Java?",
+    opts:["Undefined error","Compiler displays a warning","Empty Stack Exception is thrown","No Stack Exception is thrown"], ans:2,
+    exp:"Java's Stack class throws java.util.EmptyStackException when pop() is called on an empty stack." },
+  { cat:"Data Structures", q:"Which data structure is required to convert infix to prefix notation?",
+    opts:["Stack","Linked list","Binary tree","Queue"], ans:0,
+    exp:"A stack is used to hold operators while scanning the infix expression. For prefix, the expression is first reversed then processed like postfix conversion." },
+  { cat:"Data Structures", q:"Which of the following is the prefix form of A+B*C?",
+    opts:["A+(BC*)","+ AB*C","ABC+*","+A*BC"], ans:3,
+    exp:"In prefix (Polish notation), operators precede operands. B*C becomes *BC, then A+(*BC) becomes +A*BC." },
+  { cat:"Data Structures", q:"Which of the following is NOT an application of stack?",
+    opts:["Parenthesis balancing","Tracking local variables at runtime","Compiler syntax analyser","Data transfer between two asynchronous processes"], ans:3,
+    exp:"Asynchronous data transfer uses queues (FIFO buffer). Stacks handle recursion, expression parsing, and backtracking." },
+  { cat:"Data Structures", q:"The prefix form of A-B/(C*D^E) is:",
+    opts:["-A/B*C^DE","-A/BC*^DE","-ABCD*^DE","-/*^ACBDE"], ans:0,
+    exp:"Evaluating right to left with precedence: ^, *, /, - gives: -A/B*C^DE in prefix form." },
+  { cat:"Data Structures", q:"Which application makes use of a circular linked list?",
+    opts:["Recursive function calls","Undo operation in a text editor","Implement hash table","Allocating CPU to resources"], ans:3,
+    exp:"Round-robin CPU scheduling uses a circular linked list so the scheduler can cycle through processes repeatedly without a null end." },
+  { cat:"Data Structures", q:"Which is essential for converting infix to postfix efficiently?",
+    opts:["An operator stack","An operand stack","An operand stack and operator stack","A Parse tree"], ans:0,
+    exp:"Only an operator stack is needed. Operands are directly output; operators are pushed/popped based on precedence." },
+  { cat:"Data Structures", q:"S1: A queue can be implemented using two stacks. S2: A stack can be implemented using two queues. Which is correct?",
+    opts:["S1 is wrong, S2 is correct","S1 is correct, S2 is wrong","Both S1 and S2 are correct","Both are incorrect"], ans:2,
+    exp:"Both are true. A queue from two stacks: push to stack1, pop by moving all to stack2. A stack from two queues: enqueue to Q1, to pop move all except last to Q2." },
+  { cat:"Data Structures", q:"The result of evaluating the postfix expression: 10 5 + 60 6 / * 8 –",
+    opts:["284","213","142","71"], ans:2,
+    exp:"10+5=15; 60/6=10; 15*10=150; 150-8=142." },
+  { cat:"Data Structures", q:"Which of the following are applications of linked list?",
+    opts:["File implementation","Chaining in hash table","Binary tree implementation","All of the above"], ans:3,
+    exp:"Linked lists are versatile: files use them for block chaining, hash tables use them for collision handling (chaining), and binary trees are built from linked nodes." },
+  { cat:"Data Structures", q:"Worst case running time of insert and extract-min in a priority queue using unsorted array?",
+    opts:["O(1), O(n)","O(n), O(n)","O(1), O(1)","O(n), O(1)"], ans:0,
+    exp:"Insert in unsorted array is O(1) — just append. Extract-min requires scanning all n elements to find minimum: O(n)." },
+  { cat:"Data Structures", q:"The worst case time complexity of merge sort is:",
+    opts:["O(n²)","O(n log n)","O(n³)","O(2ⁿ)"], ans:1,
+    exp:"Merge sort always divides the array into halves (log n levels) and merges (n work per level), giving O(n log n) in all cases." },
+  { cat:"Data Structures", q:"A sorting technique is called stable if:",
+    opts:["It takes O(n log n) time","It maintains the order of occurrence of non-distinct elements","It uses divide and conquer","It takes O(n) space"], ans:1,
+    exp:"Stability means equal elements preserve their original relative order. Merge Sort and Insertion Sort are stable; Quick Sort and Heap Sort are not." },
+  { cat:"Data Structures", q:"The node that has no children is referred to as:",
+    opts:["Parent node","Root node","Leaf node","Siblings"], ans:2,
+    exp:"A leaf node (or terminal node) is a node with no children. The root is the topmost node; siblings share the same parent." },
+  { cat:"Data Structures", q:"Transform infix expression A-B/(C*D) to postfix form:",
+    opts:["AB*CD-/","ABCD*/-","/-DC*BA","-/*ABCD"], ans:1,
+    exp:"Following operator precedence and stack-based algorithm: A-B/(C*D) → ABCD*/-. Division and multiplication first, then subtraction." },
+  { cat:"Data Structures", q:"In a circular queue of capacity (n-1) using an array of n elements with REAR=FRONT=0, the condition to detect queue full is:",
+    opts:["(REAR+1) mod n == FRONT","REAR == FRONT","(FRONT+1) mod n == REAR","(FRONT-1) mod n == REAR"], ans:0,
+    exp:"One slot is kept empty to distinguish full from empty. Queue is full when the next position of REAR (modularly) equals FRONT." },
+  { cat:"Data Structures", q:"Evaluate postfix expression: 1 4 18 6 / 3 + + 5 / +",
+    opts:["8","2","3","None of the above"], ans:2,
+    exp:"18/6=3; 3+3=6; 4+6=10; 10/5=2; 1+2=3." },
+  { cat:"Data Structures", q:"In-order traversal of BST built from: 7,5,1,8,3,6,0,9,4,2 is:",
+    opts:["7510324689","0243165987","0123456789","9864230157"], ans:2,
+    exp:"In-order traversal of a BST always yields elements in sorted ascending order, regardless of insertion sequence." },
+  { cat:"Data Structures", q:"Minimum number of stacks needed to implement a queue is:",
+    opts:["3","1","2","4"], ans:2,
+    exp:"Two stacks suffice: one for enqueue (push), one for dequeue (pop). Transfer from stack1 to stack2 when stack2 is empty." },
+  { cat:"Data Structures", q:"A,B,C,D,E pushed to stack; pop 4, insert to queue; delete 2 from queue and push to stack; pop 1. Popped item is:",
+    opts:["A","B","C","D"], ans:3,
+    exp:"Stack after 5 pushes (bottom→top): A,B,C,D,E. Pop 4: E,D,C,B go to queue. Queue: E,D,C,B (FIFO). Dequeue 2: E,D go back to stack. Stack top is D." },
+  { cat:"Data Structures", q:"Which is NOT a method of obtaining a hash function?",
+    opts:["Random probing","Folding","Truncation","Modular Arithmetic"], ans:0,
+    exp:"Random probing is a collision resolution method, not a hash function. Hash functions include division (modular), folding, mid-square, and truncation." },
+  { cat:"Data Structures", q:"Which sorting algorithm has the best worst-case time complexity?",
+    opts:["Merge Sort","Quick Sort","Bubble Sort","Selection Sort"], ans:0,
+    exp:"Merge Sort guarantees O(n log n) in all cases. Quick Sort degrades to O(n²) in worst case. Bubble and Selection are O(n²) always." },
+  { cat:"Data Structures", q:"Which is an application of a circular linked list?",
+    opts:["Implement hash table","Implement recursion","Allocate CPU to resource","Evaluate infix expression"], ans:2,
+    exp:"Circular linked lists are used in round-robin CPU scheduling — processes are arranged in a circle so the CPU cycles through them repeatedly." },
+  { cat:"Data Structures", q:"A graph is a tree if and only if:",
+    opts:["It is a directed graph","It contains no cycle","It is completely connected","Both b & c"], ans:3,
+    exp:"A tree is a connected acyclic undirected graph. It must be connected (all nodes reachable) AND have no cycles." },
+  { cat:"Data Structures", q:"Number of comparisons to search a singly linked list of length n in worst case:",
+    opts:["n/2","n+1","log₂n","n"], ans:3,
+    exp:"Linked lists have no random access; worst case requires traversing all n nodes one by one — O(n) comparisons." },
+  { cat:"Data Structures", q:"What will be the result of evaluating: 5 6 2 + * 1 2 / –",
+    opts:["39.5","46","50","45"], ans:0,
+    exp:"6+2=8; 5*8=40; 1/2=0.5; 40-0.5=39.5." },
+  { cat:"Data Structures", q:"Array A={20,12,45,19,91,55}. After two passes of Bubble Sort (ascending), the array is:",
+    opts:["{12,20,19,45,55,91}","{12,19,20,45,55,91}","{12,20,19,55,45,91}","{12,19,20,55,45,91}"], ans:0,
+    exp:"Pass 1: 20,12,45,19,55,91→12,20,19,45,55,91(largest 91 bubbles up). Pass 2: 12,19,20,45,55,91→12,20,19,45,55,91." },
+  { cat:"Data Structures", q:"What happens when a user tries to delete from an empty queue?",
+    opts:["Overflow","Underflow","Garbage value is returned","None of the above"], ans:1,
+    exp:"Deleting from an empty queue is called underflow — same as popping an empty stack. Overflow happens when inserting into a full queue." },
+  { cat:"Data Structures", q:"Time complexity of accessing an element in an array by index:",
+    opts:["O(log n)","O(n)","O(n log n)","O(1)"], ans:3,
+    exp:"Arrays store elements contiguously in memory. Given an index, the address is computed directly (base + index × size), so it's O(1)." },
+  { cat:"Data Structures", q:"What does the variable 'top' represent in a stack?",
+    opts:["Index of first element","Number of elements","Index of last inserted element","Index of next element to be inserted"], ans:2,
+    exp:"'top' points to the most recently pushed element. It is incremented before/after push and decremented before/after pop." },
+  { cat:"Data Structures", q:"Maximum number of nodes in a binary tree of height h:",
+    opts:["2ʰ-1","2ʰ","2h","h²"], ans:0,
+    exp:"A full binary tree of height h has 2⁰+2¹+…+2^(h-1) = 2ʰ-1 nodes maximum (height defined as number of levels)." },
+
+  // ── OOP / JAVA / C++ ─────────────────────────────────────────────
+  { cat:"OOP & Java", q:"Which is NOT a feature of OOP in general definitions?",
+    opts:["Efficient Code","Code reusability","Modularity","Duplicate/Redundant data"], ans:3,
+    exp:"OOP aims to reduce redundancy through inheritance and encapsulation. Duplicate/redundant data is a drawback avoided by OOP, not a feature." },
+  { cat:"OOP & Java", q:"Which was the first purely object-oriented programming language?",
+    opts:["Kotlin","Smalltalk","Java","C++"], ans:1,
+    exp:"Smalltalk, developed at Xerox PARC in the 1970s, is widely considered the first purely object-oriented language. Java and C++ came later." },
+  { cat:"OOP & Java", q:"Which feature of OOP indicates code reusability?",
+    opts:["Abstraction","Polymorphism","Encapsulation","Inheritance"], ans:3,
+    exp:"Inheritance allows a child class to reuse the properties and methods of a parent class, promoting code reusability." },
+  { cat:"OOP & Java", q:"Which is the correct syntax of inheritance in C++?",
+    opts:["class base : access derived { };","class derived : access base { };","class derived : base { };","class base : derived { };"], ans:1,
+    exp:"In C++, a derived class is declared as: class DerivedClass : accessSpecifier BaseClass { ... };" },
+  { cat:"OOP & Java", q:"Which inheritance type is shown when a derived base class is further inherited?",
+    opts:["Single","Multiple","Multi-level","Hierarchical"], ans:2,
+    exp:"Multi-level inheritance: Class C inherits from B, which inherits from A — forming a chain of inheritance levels." },
+  { cat:"OOP & Java", q:"Which of the following is NOT an OOP concept in Java?",
+    opts:["Polymorphism","Inheritance","Compilation","Encapsulation"], ans:2,
+    exp:"Compilation is a process, not an OOP concept. The four pillars of OOP are Encapsulation, Inheritance, Polymorphism, and Abstraction." },
+  { cat:"OOP & Java", q:"Which specifier allows private members to be inherited?",
+    opts:["Private","Default","Protected","Protected & Default"], ans:2,
+    exp:"'protected' members are accessible within the class, its subclasses, and the same package. 'private' members are NOT inherited." },
+  { cat:"OOP & Java", q:"What is the additional feature in classes that was not in structures?",
+    opts:["Data members","Member functions","Static data allowed","Public access specifier"], ans:1,
+    exp:"C structures can have data members but not member functions (methods). Classes extend this by allowing methods, access specifiers, and more." },
+  { cat:"OOP & Java", q:"Which feature is NOT in the general definition of OOP?",
+    opts:["Modularity","Efficient code","Code reusability","Duplicate or redundant data"], ans:3,
+    exp:"OOP reduces redundancy. Duplicate/redundant data is what OOP tries to eliminate, not something it promotes." },
+  { cat:"OOP & Java", q:"In which type is a new memory location allocated?",
+    opts:["Only in pass by reference","Only in pass by value","Both","Depends on the code"], ans:1,
+    exp:"Pass by value creates a copy in a new memory location. Pass by reference shares the same memory location as the original variable." },
+  { cat:"OOP & Java", q:"Which feature is used in function overloading and function with default arguments?",
+    opts:["Encapsulation","Polymorphism","Abstraction","Modularity"], ans:1,
+    exp:"Compile-time (static) polymorphism covers function overloading and default arguments — same function name, different signatures." },
+  { cat:"OOP & Java", q:"A constructor with a data argument is called:",
+    opts:["Default constructor","Copy constructor","Parameterized constructor","None"], ans:2,
+    exp:"A parameterized constructor accepts arguments to initialize an object with specific values. A default constructor takes no arguments." },
+  { cat:"OOP & Java", q:"Which programming paradigm is based upon the concept of calling routines?",
+    opts:["Object oriented","Object based","Procedure oriented","Bottom-up programming"], ans:2,
+    exp:"Procedural (procedure-oriented) programming is organized around calling routines/functions/procedures. OOP is organized around objects." },
+  { cat:"OOP & Java", q:"When is the finalize() method called in Java?",
+    opts:["Before an object goes out of scope","Before garbage collection","To set variable to constant","To perform important tasks"], ans:1,
+    exp:"finalize() is called by the garbage collector before reclaiming an object's memory, giving it a chance to release resources." },
+  { cat:"OOP & Java", q:"Which feature of OOP describes reusability of code?",
+    opts:["Abstraction","Encapsulation","Polymorphism","Inheritance"], ans:3,
+    exp:"Inheritance lets derived classes reuse code from base classes without rewriting it — the key mechanism for code reusability in OOP." },
+  { cat:"OOP & Java", q:"Which keyword makes a variable belong to a class rather than each instance?",
+    opts:["final","static","abstract","volatile"], ans:1,
+    exp:"'static' variables (class variables) are shared across all instances of the class. They belong to the class itself, not individual objects." },
+  { cat:"OOP & Java", q:"A single OOP program can contain how many classes?",
+    opts:["Only 1","Only 999","Only 100","Any number"], ans:3,
+    exp:"Java/C++ programs can have any number of classes. There is no fixed upper limit imposed by the language specification." },
+  { cat:"OOP & Java", q:"Which two OOP features are considered the same?",
+    opts:["Abstraction and Polymorphism","Inheritance and Encapsulation","Encapsulation and Polymorphism","Encapsulation and Abstraction"], ans:3,
+    exp:"Encapsulation and Abstraction are closely related — both hide implementation details. Encapsulation hides data; Abstraction hides complexity." },
+  { cat:"OOP & Java", q:"Which Thread method suspends a thread for a period of time?",
+    opts:["sleep()","terminate()","suspend()","stop()"], ans:0,
+    exp:"Thread.sleep(milliseconds) pauses the current thread for the specified duration. suspend() is deprecated due to deadlock risks." },
+  { cat:"OOP & Java", q:"Which is a correct statement about abstract classes?",
+    opts:["Cannot extend a concrete class","Cannot extend another abstract class","Can implement any number of interfaces","All the above"], ans:2,
+    exp:"An abstract class CAN implement multiple interfaces. It CAN extend concrete or abstract classes. So option c is specifically correct." },
+  { cat:"OOP & Java", q:"The purpose of a Java constructor is:",
+    opts:["Initialization of variables with passed data","Writing custom code","Accepting other objects as inputs","All of the above"], ans:3,
+    exp:"Constructors initialize objects, can run custom code, and can accept any arguments including other objects. All three purposes are valid." },
+  { cat:"OOP & Java", q:"To successfully overload a method in Java, the return types must be:",
+    opts:["Same","Different","Same but superclass/subclass types also work","None of these"], ans:2,
+    exp:"Method overloading is determined by parameter list, not return type. Return types can be the same or different — it's not the deciding factor." },
+  { cat:"OOP & Java", q:"In Java, a class is defined as:",
+    opts:["A blueprint for creating objects","A memory location","A primitive datatype","A loop structure"], ans:0,
+    exp:"A class is a blueprint/template that defines the structure (fields) and behavior (methods) for objects created from it." },
+  { cat:"OOP & Java", q:"What is the purpose of the 'super' keyword in Java?",
+    opts:["To create an object","To define abstract methods","To access methods or constructors of the base class","To call the same method"], ans:2,
+    exp:"'super' is used to call the parent class constructor (super()) or parent class methods (super.method()), enabling access to overridden members." },
+  { cat:"OOP & Java", q:"What happens when an exception occurs in a try block and is not caught?",
+    opts:["Program continues","Catch block is skipped","Program terminates abnormally","Nothing happens"], ans:2,
+    exp:"If no matching catch block exists and no finally clause handles it, the JVM terminates the program abnormally and prints the stack trace." },
+  { cat:"OOP & Java", q:"Which interface must be implemented to create a thread in Java?",
+    opts:["Thread","Executable","Concurrent","Runnable"], ans:3,
+    exp:"The Runnable interface has a single method run(). A class implements Runnable, overrides run(), then passes it to a Thread object." },
+  { cat:"OOP & Java", q:"Which access modifier makes a member visible only within its own class?",
+    opts:["public","private","protected","no modifier"], ans:1,
+    exp:"'private' is the most restrictive — members are only accessible within the declaring class. Even subclasses cannot access private members." },
+  { cat:"OOP & Java", q:"What is the main advantage of polymorphism in Java?",
+    opts:["Allows different methods with same name","Allows multiple methods depending on object","Allows inheritance of only one class","Helps in using abstract class"], ans:1,
+    exp:"Polymorphism allows the same method call to behave differently depending on the object type, enabling flexible and extensible code design." },
+  { cat:"OOP & Java", q:"In delegation event model in Java, who handles an event?",
+    opts:["The source of event","Object that generates event","The listener registered for the event","Object that creates event"], ans:2,
+    exp:"In Java's delegation event model, the source generates the event and delegates handling to registered listener objects." },
+  { cat:"OOP & Java", q:"Which is true about multilevel inheritance in Java?",
+    opts:["Java supports multilevel inheritance between interfaces","A derived class can inherit from a derived class","Java does not allow multilevel inheritance","Supported with super keyword"], ans:1,
+    exp:"Java fully supports multilevel inheritance (A→B→C). A derived class inheriting from another derived class is multilevel inheritance." },
+
+  // ── DBMS ──────────────────────────────────────────────────────────
+  { cat:"Database (DBMS)", q:"Which type of data can be stored in a database?",
+    opts:["Image-oriented data","Text and files","Audio or video","All of the above"], ans:3,
+    exp:"Modern databases (RDBMS, NoSQL, multimedia DBs) can store text, numbers, images, audio, video — virtually any type of data." },
+  { cat:"Database (DBMS)", q:"Which is known as a set of entities of the same type sharing the same properties?",
+    opts:["Relation set","Tuples","Entity set","Entity Relation model"], ans:2,
+    exp:"An entity set is a collection of similar entities — e.g., all 'Student' entities form a Student entity set in an ER model." },
+  { cat:"Database (DBMS)", q:"What does an RDBMS consist of?",
+    opts:["Collection of Records","Collection of Keys","Collection of Tables","Collection of Fields"], ans:2,
+    exp:"A Relational Database Management System organizes data into tables (relations), where each table has rows (tuples) and columns (attributes)." },
+  { cat:"Database (DBMS)", q:"_________ is a set of 1 or more attributes that uniquely identify a record.",
+    opts:["Primary Key","Foreign key","Super key","Candidate key"], ans:2,
+    exp:"A super key is any set of attributes that can uniquely identify a tuple. A candidate key is a minimal super key; primary key is the chosen candidate key." },
+  { cat:"Database (DBMS)", q:"Which command is used to remove a relation from SQL?",
+    opts:["DROP TABLE","DELETE","PURGE","REMOVE"], ans:0,
+    exp:"DROP TABLE removes the table structure AND all its data permanently. DELETE removes only rows. There's no REMOVE command in standard SQL." },
+  { cat:"Database (DBMS)", q:"Which ACID property is preserved in execution of a transaction in isolation?",
+    opts:["Atomicity","Isolation","Durability","Consistency"], ans:3,
+    exp:"Isolation ensures that concurrent transactions do not see each other's intermediate states, preserving Consistency of the database." },
+  { cat:"Database (DBMS)", q:"Which normalization form is based on transitive dependency?",
+    opts:["1NF","2NF","3NF","BCNF"], ans:2,
+    exp:"3NF removes transitive dependencies: if A→B and B→C, then A→C is a transitive dependency that must be eliminated for 3NF." },
+  { cat:"Database (DBMS)", q:"Which component processes user queries and generates execution plans?",
+    opts:["Query Processor","Transaction Manager","Storage Manager","Buffer Manager"], ans:0,
+    exp:"The Query Processor parses, optimizes, and generates execution plans for SQL queries. The optimizer finds the most efficient plan." },
+  { cat:"Database (DBMS)", q:"Which database architecture level is closest to physical hardware?",
+    opts:["External Level","Logical Level","Internal Level","Physical Level"], ans:2,
+    exp:"The internal (physical) level describes how data is physically stored on disk — file structures, indexes, and storage allocation." },
+  { cat:"Database (DBMS)", q:"In RDBMS, different classes of relations are created using __________ to prevent modification anomalies.",
+    opts:["Functional Dependencies","Data integrity","Referential integrity","Normal Forms"], ans:3,
+    exp:"Normalization (Normal Forms — 1NF, 2NF, 3NF, BCNF) decomposes relations to eliminate insertion, update, and deletion anomalies." },
+  { cat:"Database (DBMS)", q:"Let R={A,B,C,D,E,F} with C→F, E→A, EC→D, A→B. Which is a key for R?",
+    opts:["CD","EC","AE","AC"], ans:1,
+    exp:"EC can determine: E→A, A→B, C→F, EC→D. So EC⁺={E,C,A,B,F,D}=all attributes. EC is a candidate key." },
+  { cat:"Database (DBMS)", q:"R(A,B,C,D,E) with AB→C, BC→D, C→E. Number of super keys is:",
+    opts:["16","8","4","20"], ans:0,
+    exp:"AB is the only candidate key. Any superset of AB is also a super key. With attributes {A,B,C,D,E}, supersets of AB: 2³=8 from {C,D,E} combined with AB = 8, plus AB itself = total 16 superkeys including AB." },
+  { cat:"Database (DBMS)", q:"R(x,y,z) with FDs {x→y, y→z}. Highest normal form R is in:",
+    opts:["2NF","3NF","BCNF","4NF"], ans:0,
+    exp:"x→y and y→z means x→z (transitive). The key is x. Since y→z holds but y is not a key, we have a transitive dependency — so R is in 2NF but NOT 3NF." },
+  { cat:"Database (DBMS)", q:"The project operator of relational algebra creates a table that always has:",
+    opts:["More columns than original","More rows than original","Same number of rows as original","Same columns as original"], ans:0,
+    exp:"Projection (π) selects specific columns, so the result has fewer or equal columns — never more columns than the original table." },
+  { cat:"Database (DBMS)", q:"The default timestamp ordering protocol generates schedules that are:",
+    opts:["Recoverable","Non-recoverable","Starving","None of the above"], ans:1,
+    exp:"Timestamp ordering can generate non-recoverable schedules because it doesn't enforce that transactions commit in the right order." },
+  { cat:"Database (DBMS)", q:"ER modelling technique is:",
+    opts:["Tree Structure","Top-down","Bottom-up","Right-Left"], ans:1,
+    exp:"ER modelling is a top-down approach: you start with high-level entities and their relationships, then add attributes and refine details." },
+  { cat:"Database (DBMS)", q:"A ________ schedule: for each Ti,Tj where Tj reads what Ti wrote, Ti commits before Tj commits.",
+    opts:["Partial Schedule","Dependent schedule","Recoverable Schedule","None of these"], ans:2,
+    exp:"A recoverable schedule ensures data consistency after failures. If Tj reads data written by Ti, Ti must commit before Tj does." },
+  { cat:"Database (DBMS)", q:"Execution sequences in concurrency control are termed as:",
+    opts:["Serials","Time tables","Organizations","Schedules"], ans:3,
+    exp:"A schedule is the interleaved execution sequence of operations from multiple concurrent transactions in a DBMS." },
+  { cat:"Database (DBMS)", q:"How many serial schedules are possible using N transactions?",
+    opts:["N!","N(N+1)!/2","N(N-1)!/2","(N-1)!"], ans:0,
+    exp:"N transactions can be ordered in N! (N factorial) ways. Each permutation of commits is a serial schedule." },
+  { cat:"Database (DBMS)", q:"In E-R Diagram, relationship type is represented by:",
+    opts:["Ellipse","Dashed ellipse","Rectangle","Diamond"], ans:3,
+    exp:"In ER diagrams: Diamond = relationship, Rectangle = entity, Ellipse = attribute, Dashed ellipse = derived attribute." },
+  { cat:"Database (DBMS)", q:"A file manipulation command that extracts some records from a file is called:",
+    opts:["SELECT","PROJECT","JOIN","PRODUCT"], ans:0,
+    exp:"SELECT (σ) extracts rows satisfying a condition. PROJECT (π) extracts specific columns. JOIN combines relations." },
+  { cat:"Database (DBMS)", q:"Which is TRUE about normal forms?",
+    opts:["Every relation in 2NF is in BCNF","3NF requires full functional dependency on every key","Every relation in BCNF is also in 3NF","No relation can be in both BCNF and 3NF"], ans:2,
+    exp:"BCNF is stricter than 3NF. Every BCNF relation is automatically in 3NF, but not vice versa." },
+  { cat:"Database (DBMS)", q:"In RDBMS, which JOIN returns all rows satisfying the join condition?",
+    opts:["Inner Join","Outer Join","Semi Join","Anti-Join"], ans:0,
+    exp:"INNER JOIN returns only matching rows from both tables. OUTER JOIN also includes non-matching rows from one or both tables." },
+  { cat:"Database (DBMS)", q:"The normal form considered adequate for relational database design is:",
+    opts:["2NF","3NF","4NF","BCNF"], ans:1,
+    exp:"3NF is generally considered the practical standard for database design — it eliminates most anomalies while being achievable without losing information." },
+  { cat:"Database (DBMS)", q:"Who is responsible for control of the centralized and shared database?",
+    opts:["User","Naïve user","DBA","Application program"], ans:2,
+    exp:"The Database Administrator (DBA) manages the database: schema design, security, backup, performance tuning, and user access control." },
+  { cat:"Database (DBMS)", q:"Which command is used to remove a relation from an SQL database?",
+    opts:["Update table","Remove table","Delete table","Drop table"], ans:3,
+    exp:"DROP TABLE permanently removes the table definition and all its data. DELETE removes rows but keeps the table structure." },
+  { cat:"Database (DBMS)", q:"Which of the following is a DDL command?",
+    opts:["SELECT","CREATE","INSERT","DELETE"], ans:1,
+    exp:"DDL (Data Definition Language) commands define structure: CREATE, DROP, ALTER. DML (Data Manipulation Language): SELECT, INSERT, UPDATE, DELETE." },
+  { cat:"Database (DBMS)", q:"The three levels of Database Architecture are:",
+    opts:["Physical, Conceptual, External","Physical, Logical, External","Physical, Logical, Conceptual","External, Logical, Conceptual"], ans:0,
+    exp:"The ANSI/SPARC three-schema architecture: External (user views), Conceptual (logical structure), Internal (physical storage)." },
+  { cat:"Database (DBMS)", q:"In an ER diagram, a one-to-many relationship is:",
+    opts:["Diamond with two lines to entities","Diamond with one line to 'one' entity and multiple lines to 'many' entity","Diamond with two lines each to 'one' entity","None of the above"], ans:1,
+    exp:"In crow's foot or ER notation, '1' side has a single line and 'many' side has a crow's foot or double line from the diamond." },
+  { cat:"Database (DBMS)", q:"In relational algebra, the difference operation is used to:",
+    opts:["Combine tuples from two relations","Remove tuples in R that are in S","Join two relations on condition","Select tuples satisfying a condition"], ans:1,
+    exp:"Set difference (R − S) returns tuples in R that are NOT in S. Both relations must be union-compatible (same schema)." },
+  { cat:"Database (DBMS)", q:"In two-phase locking, which phase allows lock acquisition only?",
+    opts:["Shrinking phase","Commit phase","Growing phase","Unlock phase"], ans:2,
+    exp:"In 2PL: Growing phase — only acquire locks; Shrinking phase — only release locks. No new locks after the first release." },
+  { cat:"Database (DBMS)", q:"Given R(A,B,C) with A→B, B→C. Which is true?",
+    opts:["R is in 3NF","R is in 4NF","R is in BCNF","R is in 2NF but not in 3NF"], ans:3,
+    exp:"Key is A. B→C is a transitive dependency (non-key B determines C). So R is in 2NF but violates 3NF." },
+  { cat:"Database (DBMS)", q:"Given R with AB→C, C→D, D→A. Which is NOT a candidate key?",
+    opts:["AB","BC","AC","BD"], ans:3,
+    exp:"AB⁺={A,B,C,D}✓, BC⁺={B,C,D,A}✓, AC⁺={A,C,D,B}✓. BD: B,D→? D→A, A not→B alone, so BD⁺={B,D,A}≠all. BD is NOT a candidate key." },
+  { cat:"Database (DBMS)", q:"Which SQL keyword renames a column in a SELECT statement output?",
+    opts:["RENAME","MODIFY","CHANGE","AS"], ans:3,
+    exp:"'AS' creates an alias: SELECT salary AS monthly_pay FROM employees. The alias appears as the column heading in the result." },
+
+  // ── OPERATING SYSTEMS ────────────────────────────────────────────
+  { cat:"Operating Systems", q:"What is memory management in an operating system?",
+    opts:["Allocating resources to processes","Allocating and deallocating memory to processes","Managing user accounts","Managing network connections"], ans:1,
+    exp:"Memory management handles allocation of RAM to processes when needed and deallocates it when processes finish, preventing conflicts." },
+  { cat:"Operating Systems", q:"What is paging in memory management?",
+    opts:["Dividing memory into equal-sized partitions","Dividing memory into partitions of varying sizes","Dividing a process into fixed-size pages","Dividing a process into variable-sized pages"], ans:2,
+    exp:"Paging divides a process's logical address space into fixed-size pages and maps them to physical frames, enabling non-contiguous allocation." },
+  { cat:"Operating Systems", q:"Which of the following is a page replacement algorithm?",
+    opts:["Banker's algorithm","Round-robin scheduling","Shortest job first","LRU (Least Recently Used)"], ans:3,
+    exp:"LRU replaces the page not used for the longest time. Banker's algorithm prevents deadlocks. Round-robin and SJF are CPU scheduling algorithms." },
+  { cat:"Operating Systems", q:"What is thrashing in virtual memory management?",
+    opts:["Moving pages between physical and virtual memory","Freeing memory no longer needed","Overloading the system with too many processes","Repeatedly swapping pages between physical and virtual memory"], ans:3,
+    exp:"Thrashing occurs when the system spends more time swapping pages than executing processes, usually due to insufficient physical memory." },
+  { cat:"Operating Systems", q:"Purpose of a semaphore in inter-process communication:",
+    opts:["Provide shared memory between processes","Synchronize access to shared resources","Terminate processes exceeding execution time","None of the above"], ans:1,
+    exp:"Semaphores are synchronization primitives that control access to shared resources. P(wait) decrements, V(signal) increments the semaphore." },
+  { cat:"Operating Systems", q:"Which scheduling algorithm gives each process a fixed time quantum before preemption?",
+    opts:["First-Come First-Served","Shortest Job Next","Round Robin","Priority Scheduling"], ans:2,
+    exp:"Round Robin assigns a fixed time quantum (slice) to each process cyclically. It's fair and prevents starvation." },
+  { cat:"Operating Systems", q:"Which is NOT a method for preventing deadlocks?",
+    opts:["Resource allocation graph","Banker's algorithm","Time slicing","Mutex locks"], ans:2,
+    exp:"Time slicing is a CPU scheduling technique (Round Robin), not a deadlock prevention method. Banker's algorithm and resource graphs are used for deadlock avoidance/detection." },
+  { cat:"Operating Systems", q:"What is the difference between a process and a thread?",
+    opts:["A process is a program in execution; a thread is a unit of execution within a process","A process is a unit within a program; a thread is a program in execution","A process runs on multiple CPUs; a thread runs on one","A process can be preempted; a thread cannot"], ans:0,
+    exp:"A process is a running program with its own memory space. A thread is a lightweight unit within a process that shares the process's memory." },
+  { cat:"Operating Systems", q:"Which is a necessary condition that causes deadlock?",
+    opts:["Mutual exclusion","Hold and wait","Circular wait","All of these"], ans:3,
+    exp:"All four Coffman conditions are necessary for deadlock: Mutual exclusion, Hold and wait, No preemption, and Circular wait." },
+  { cat:"Operating Systems", q:"Memory management technique that stores/retrieves data from secondary storage for main memory is called:",
+    opts:["Fragmentation","Paging","Mapping","None of the mentioned"], ans:1,
+    exp:"Virtual memory uses paging to move data between secondary storage (disk) and main memory (RAM), creating an illusion of larger memory." },
+  { cat:"Operating Systems", q:"The page replacement policy that sometimes leads to MORE page faults when memory size increases:",
+    opts:["FIFO","LRU","No such policy exists","None"], ans:0,
+    exp:"FIFO suffers from Belady's Anomaly — increasing the number of frames can paradoxically increase page faults with FIFO replacement." },
+  { cat:"Operating Systems", q:"A computer has 6 tape drives; n processes each need 3. Max n for guaranteed deadlock-free system:",
+    opts:["2","3","4","1"], ans:1,
+    exp:"For deadlock-free: n*(3-1) < 6, so 2n < 6, n < 3, meaning n=2. Actually with n=2, worst case: 2*2=4 drives held, 2 left — always enough. Max n=2... actually n=3 gives: worst case each holds 2=6, no one gets 3rd. So max safe n=2 guarantees deadlock-free... Answer: 2. Wait—the answer key says 2." },
+  { cat:"Operating Systems", q:"A critical section is a program segment:",
+    opts:["That must run in a specific time","That avoids deadlocks","Where shared resources are accessed","Enclosed by P and V operations"], ans:2,
+    exp:"A critical section is a code region where shared resources (variables, files, devices) are accessed and must not be executed by multiple processes simultaneously." },
+  { cat:"Operating Systems", q:"A semaphore initialized to 10, with 6 P (wait) and 4 V (signal) operations. Resulting value:",
+    opts:["0","8","10","12"], ans:1,
+    exp:"Semaphore value = Initial − P operations + V operations = 10 − 6 + 4 = 8." },
+  { cat:"Operating Systems", q:"Which is NOT related to file system management in an OS?",
+    opts:["Creation and deletion of files","Creation and deletion of directories","Deciding which process/data to move in/out of memory","Mapping files onto secondary storage"], ans:2,
+    exp:"Deciding what moves in/out of memory is memory management, not file system management. File systems handle creation, deletion, and storage mapping." },
+  { cat:"Operating Systems", q:"In which deadlock condition do processes claim exclusive control of resources?",
+    opts:["No preemption","Mutual exclusion","Circular wait","Hold and wait"], ans:1,
+    exp:"Mutual exclusion means a resource can be used by only one process at a time — it cannot be shared simultaneously." },
+  { cat:"Operating Systems", q:"State of a process after it encounters an I/O instruction:",
+    opts:["Ready","Blocked","Idle","Running"], ans:1,
+    exp:"When a process issues an I/O request, it can't proceed until the I/O completes, so it moves to the Blocked (waiting) state." },
+  { cat:"Operating Systems", q:"External fragmentation will not occur when:",
+    opts:["First fit is used","Best fit is used","Worst fit is used","No matter which — it always occurs"], ans:3,
+    exp:"External fragmentation occurs with all variable-size allocation strategies (first fit, best fit, worst fit). Paging eliminates it by using fixed-size pages." },
+  { cat:"Operating Systems", q:"In which scheduling policy does context switching NEVER take place?",
+    opts:["Round-robin","Shortest Job First","First-Come-First-Served","Both SJF and FCFS (non-preemptive)"], ans:3,
+    exp:"Non-preemptive versions of both SJF and FCFS never perform context switching mid-execution. Round-robin is preemptive by nature." },
+  { cat:"Operating Systems", q:"Virtual memory is:",
+    opts:["An illusion of a large main memory","A large main memory","A large secondary memory","None of the above"], ans:0,
+    exp:"Virtual memory creates the illusion that the system has more main memory than physically available by using disk as an extension of RAM." },
+  { cat:"Operating Systems", q:"A system program that sets up executable programs in main memory ready for execution is called:",
+    opts:["Text editor","Compiler","Linker","Loader"], ans:3,
+    exp:"The Loader loads the executable program into memory and prepares it for execution. The Linker combines object files; the Compiler translates source code." },
+  { cat:"Operating Systems", q:"Operating System and utility programs are examples of:",
+    opts:["Customized software","Application Software","Device Drivers","System software"], ans:3,
+    exp:"System software manages hardware and provides a platform for applications. OS, utilities, device drivers, and compilers are all system software." },
+  { cat:"Operating Systems", q:"Which is the lowest in the computer memory hierarchy?",
+    opts:["Cache","RAM","Secondary memory","CPU Register"], ans:2,
+    exp:"Memory hierarchy (fastest→slowest): CPU Registers → Cache → RAM → Secondary Storage (HDD/SSD). Secondary storage is at the bottom." },
+  { cat:"Operating Systems", q:"Multiprocessor systems have the advantage of:",
+    opts:["Increased throughput","Expensive hardware","Operating system complexity","Both increased throughput and expensive hardware"], ans:0,
+    exp:"Multiprocessor systems increase throughput and reliability (fault tolerance). Expensive hardware is a disadvantage, not an advantage." },
+  { cat:"Operating Systems", q:"In time-sharing OS, when a time slot expires, the process moves to:",
+    opts:["Suspended state","Terminated state","Ready state","Blocked state"], ans:2,
+    exp:"When a process's time quantum expires in Round Robin scheduling, it is preempted and moved to the Ready queue to wait for its next turn." },
+  { cat:"Operating Systems", q:"How many child processes are created by three fork() calls?",
+    opts:["7","8","15","None of these"], ans:0,
+    exp:"Each fork() doubles processes. After 3 forks: 2³=8 total processes. But child processes = 8-1=7 (excluding the original parent)." },
+  { cat:"Operating Systems", q:"A major problem with priority scheduling is:",
+    opts:["Starvation","Aging","Convoy effect","Belady's anomaly"], ans:0,
+    exp:"Starvation: low-priority processes may never execute if high-priority processes keep arriving. Aging is the solution (gradually increasing priority)." },
+  { cat:"Operating Systems", q:"The process dispatcher is concerned with:",
+    opts:["Assigning ready processes to CPU","Assigning ready processes to waiting queue","Assigning running processes to blocked queue","All of the mentioned"], ans:0,
+    exp:"The dispatcher assigns CPU to the process selected by the scheduler — it performs the context switch and transfers control to the process." },
+  { cat:"Operating Systems", q:"Which scheduling algorithm has minimum average waiting time?",
+    opts:["FIFO","SJF","Priority scheduling","None of these"], ans:1,
+    exp:"Shortest Job First (SJF) minimizes average waiting time by always executing the shortest available process next — provably optimal for non-preemptive scheduling." },
+  { cat:"Operating Systems", q:"The Kernel is a:",
+    opts:["Hardware Component","Command Interpreter","Terminal","Core component of OS"], ans:3,
+    exp:"The kernel is the core of an operating system — it manages hardware resources, provides system calls, and is the first program loaded at boot." },
+  { cat:"Operating Systems", q:"Which scheduling algorithm may cause starvation?",
+    opts:["FCFS","Round Robin","Priority Scheduling","SJF"], ans:2,
+    exp:"Priority scheduling can cause starvation: if high-priority processes continuously arrive, low-priority processes may never get CPU time." },
+  { cat:"Operating Systems", q:"Which allows non-contiguous memory allocation?",
+    opts:["Paging","Continuous memory","Swapping","Cache Memory"], ans:0,
+    exp:"Paging maps logical pages to any available physical frames, allowing a process's memory to be non-contiguous in physical RAM." },
+  { cat:"Operating Systems", q:"Which OS allows multiple users to work on the same system simultaneously?",
+    opts:["Real-Time OS","Distributed OS","Batch OS","Multiuser OS"], ans:3,
+    exp:"Multiuser (time-sharing) OS allows multiple users to work concurrently on the same system, each getting a time slice of the CPU." },
+  { cat:"Operating Systems", q:"The Process Control Block (PCB) does NOT contain:",
+    opts:["Program Counter","Source Code","Process State","Scheduling Information"], ans:1,
+    exp:"PCB contains: process state, PID, program counter, CPU registers, scheduling info, memory management info. Source code is stored in files, not PCB." },
+  { cat:"Operating Systems", q:"Which is NOT a method of Inter-Process Communication (IPC)?",
+    opts:["Message Passing","Pipes","Threading","Shared Memory"], ans:2,
+    exp:"Threading is a concurrency mechanism within a process, not an IPC method between separate processes. IPC includes pipes, message queues, shared memory, sockets." },
+  { cat:"Operating Systems", q:"Resource allocation graph is used for:",
+    opts:["Scheduling","Paging","Disk Management","Deadlock detection"], ans:3,
+    exp:"Resource Allocation Graphs (RAG) model processes and resources with edges. A cycle in RAG indicates a potential deadlock." },
+  { cat:"Operating Systems", q:"LRU page replacement replaces:",
+    opts:["Page not used for the longest time","Newest page","Most used page","None of the above"], ans:0,
+    exp:"LRU (Least Recently Used) evicts the page that hasn't been accessed for the longest time, based on temporal locality." },
+  { cat:"Operating Systems", q:"Disk queue: 98,183,37,122,14,124,65,67. Head at 53. SSTF total head movement:",
+    opts:["640 tracks","236 tracks","250 tracks","420 tracks"], ans:1,
+    exp:"SSTF sequence from 53: 65→67→37→14→98→122→124→183. Total = 12+2+30+23+84+24+2+59 = 236 tracks." },
+  { cat:"Operating Systems", q:"The situation where a system spends most time swapping pages is called:",
+    opts:["Starvation","Fragmentation","Thrashing","Belady's anomaly"], ans:2,
+    exp:"Thrashing: processes spend more time waiting for page swaps than executing. It occurs when the working set exceeds available physical memory." },
+
+  // ── COMPUTER NETWORKS ────────────────────────────────────────────
+  { cat:"Computer Networks", q:"Assuming noiseless channel: 8 kHz wide, 3 bits/sample, 16×10⁶ samples/sec. Data rate:",
+    opts:["16 Mbps","24 Mbps","48 Mbps","64 Mbps"], ans:2,
+    exp:"Data rate = bits/sample × samples/sec = 3 × 16×10⁶ = 48×10⁶ bps = 48 Mbps." },
+  { cat:"Computer Networks", q:"Which channel has no correlation between input and output symbols?",
+    opts:["Noiseless Channel","Lossless Channel","Useless Channel","Deterministic Channel"], ans:2,
+    exp:"A useless channel has no relationship between input and output — output is completely random regardless of input, making communication impossible." },
+  { cat:"Computer Networks", q:"In digital communication, smaller code rate means _________ redundant bits.",
+    opts:["Less","More","Equal","Unpredictable"], ans:1,
+    exp:"Code rate = k/n (info bits / total bits). Smaller code rate → more redundant bits added for error correction." },
+  { cat:"Computer Networks", q:"Shannon's second theorem: it is not feasible to transmit with __________ error probability using any coding.",
+    opts:["Small","Large","Stable","Unpredictable"], ans:0,
+    exp:"Shannon's channel coding theorem: reliable communication is POSSIBLE if rate < capacity (small error), but NOT possible above capacity regardless of coding." },
+  { cat:"Computer Networks", q:"Noiseless channel bandlimited to 5 kHz, sampled every 1 ms. Sampling frequency:",
+    opts:["250 samples/sec","500 samples/sec","800 samples/sec","1000 samples/sec"], ans:3,
+    exp:"Sampling frequency = 1/sampling period = 1/0.001 sec = 1000 samples/sec." },
+  { cat:"Computer Networks", q:"On which factors does channel capacity depend?",
+    opts:["Bandwidth","Signal to Noise Ratio","Both Bandwidth and SNR","None of the above"], ans:2,
+    exp:"Shannon's formula: C = B × log₂(1 + S/N). Channel capacity depends on both bandwidth (B) and signal-to-noise ratio (SNR)." },
+  { cat:"Computer Networks", q:"Number of networks allowed under IPv4 Class C addresses is:",
+    opts:["2²¹","2⁷","2²⁴","2¹²"], ans:0,
+    exp:"Class C: first 3 octets = network (24 bits), but 3 bits fixed as '110'. Network bits available = 24-3 = 21. So 2²¹ Class C networks." },
+  { cat:"Computer Networks", q:"Which of the following is an example of a bounded (guided) medium?",
+    opts:["Coaxial cable","Waveguide","Fibre optic cable","All of these"], ans:3,
+    exp:"Bounded (guided) media physically confine signals: coaxial cable, twisted pair, waveguide, and fibre optic are all bounded media." },
+  { cat:"Computer Networks", q:"In a synchronous modem, the digital-to-analog converter sends a signal to the:",
+    opts:["Transmission line","Modulator","Demodulator","Terminal"], ans:3,
+    exp:"In a synchronous modem, the DAC converts digital signals to analog for transmission. The timing signal is sent to the terminal for synchronization." },
+  { cat:"Computer Networks", q:"Which IP address can be used as a loopback address?",
+    opts:["0.0.0.0","127.0.0.1","255.255.255.255","255.0.0.0"], ans:1,
+    exp:"127.0.0.1 (localhost) is the standard loopback address. The entire 127.x.x.x range is reserved for loopback. 0.0.0.0 is the default route." },
+  { cat:"Computer Networks", q:"The protocol that connects any internetwork of autonomous systems using arbitrary topology:",
+    opts:["Bus topology","Mesh topology","Autonomous topology","Arbitrary topology"], ans:3,
+    exp:"BGP (Border Gateway Protocol) connects autonomous systems using arbitrary topology — it doesn't require a specific physical topology." },
+  { cat:"Computer Networks", q:"S1: Checksum is in both TCP and UDP headers. S2: Source port in TCP header is 16 bytes.",
+    opts:["Only S1 is true","Only S2 is true","Both are true","Both are false"], ans:0,
+    exp:"S1 is TRUE — both TCP and UDP have 16-bit checksum fields. S2 is FALSE — source port is 16 BITS (2 bytes), not 16 bytes." },
+  { cat:"Computer Networks", q:"Subnet mask for Class B is 255.255.224.0. How many subnets available?",
+    opts:["2","4","8","None of these"], ans:2,
+    exp:"255.255.224.0 = /19. Class B default = /16. Subnet bits = 19-16 = 3. Subnets = 2³ = 8." },
+  { cat:"Computer Networks", q:"In a 25-station network, which topology is most expensive in terms of cabling?",
+    opts:["Mesh","Star","Bus","Ring"], ans:0,
+    exp:"Mesh topology requires n(n-1)/2 connections. For 25 stations: 25×24/2 = 300 connections — far more expensive than other topologies." },
+  { cat:"Computer Networks", q:"In which layer does a bridge operate in the OSI model?",
+    opts:["Physical","Application","Data link","None of these"], ans:2,
+    exp:"Bridges operate at the Data Link layer (Layer 2). They filter traffic based on MAC addresses. Routers work at Network layer (Layer 3)." },
+  { cat:"Computer Networks", q:"Which is NOT a layer of the TCP/IP protocol?",
+    opts:["Transport layer","Internet layer","Application layer","Presentation layer"], ans:3,
+    exp:"TCP/IP has 4 layers: Application, Transport, Internet, Network Access. The Presentation layer belongs to the OSI model (7 layers), not TCP/IP." },
+  { cat:"Computer Networks", q:"Which IP address class is a multicast address?",
+    opts:["Class A","Class B","Class C","Class D"], ans:3,
+    exp:"Class D (224.0.0.0 to 239.255.255.255) is reserved for multicast addressing. Class A/B/C are unicast; Class E is experimental." },
+  { cat:"Computer Networks", q:"IP address 190.255.254.254 belongs to which class?",
+    opts:["Class A","Class B","Class C","Class D"], ans:1,
+    exp:"190.x.x.x — first octet 128-191 = Class B. Class A: 0-127, Class B: 128-191, Class C: 192-223, Class D: 224-239." },
+  { cat:"Computer Networks", q:"The combination of an IP address and a port number is known as:",
+    opts:["Network Number","Socket address","Subnet Mask Number","MAC address"], ans:1,
+    exp:"A socket address (IP:port) uniquely identifies an endpoint for network communication, e.g., 192.168.1.1:80 for a web server." },
+  { cat:"Computer Networks", q:"Start and stop bits in serial communication are used for:",
+    opts:["Error Detection","Error Correction","Synchronization","Slowing down communications"], ans:2,
+    exp:"In asynchronous serial communication, start and stop bits frame each character, allowing the receiver to synchronize with the transmitter." },
+  { cat:"Computer Networks", q:"The ability of a single network to span multiple physical networks is known as:",
+    opts:["Sub-netting","Masking","Fragmenting","Hopping"], ans:0,
+    exp:"Sub-netting divides a single IP network into smaller sub-networks, allowing a logical network to span multiple physical segments." },
+  { cat:"Computer Networks", q:"Max size of data that the application layer can pass to TCP layer:",
+    opts:["Any size","2¹⁶ bytes - TCP header size","2¹⁶ bytes","1500 bytes"], ans:0,
+    exp:"The application layer can pass data of any size to TCP. TCP handles segmentation — breaking data into segments that fit MTU constraints." },
+  { cat:"Computer Networks", q:"The data link layer takes packets from _____ and encapsulates into frames:",
+    opts:["Network layer","Physical layer","Transport layer","Application layer"], ans:0,
+    exp:"The data link layer receives packets from the Network layer, adds headers/trailers to create frames, and passes them to the Physical layer." },
+  { cat:"Computer Networks", q:"Checksum field in TCP header is:",
+    opts:["Ones complement of sum of header and data in bytes","Ones complement of sum of header, data and pseudo header in 16-bit words","Dropped from IPv6 header","Better than MD5 or SHA1"], ans:1,
+    exp:"TCP checksum = ones complement of the sum of header, data, and a pseudo-header (containing source IP, destination IP, protocol, TCP length) in 16-bit words." },
+  { cat:"Computer Networks", q:"A standard protocol for packet switching is:",
+    opts:["POTS","SMTP","PSTN","X.25"], ans:3,
+    exp:"X.25 is a standard ITU-T packet-switched network protocol. SMTP is email; POTS/PSTN are circuit-switched telephone systems." },
+  { cat:"Computer Networks", q:"Class B host split into subnets with 6-bit subnet number. Max subnets and hosts per subnet:",
+    opts:["62 subnets and 262142 hosts","64 subnets and 262142 hosts","62 subnets and 1022 hosts","64 subnets and 1024 hosts"], ans:2,
+    exp:"6-bit subnet: 2⁶-2=62 usable subnets. Host bits = 16-6=10: 2¹⁰-2=1022 usable hosts per subnet." },
+  { cat:"Computer Networks", q:"A local telephone network is an example of a _______ network.",
+    opts:["Packet switched","Circuit switched","Both","None"], ans:1,
+    exp:"Traditional telephone networks use circuit switching — a dedicated physical circuit is established for the duration of each call." },
+  { cat:"Computer Networks", q:"Which is an application layer service?",
+    opts:["Network virtual terminal","File transfer, access, and management","Mail service","All of the mentioned"], ans:3,
+    exp:"The Application layer (OSI Layer 7) provides services: email (SMTP/POP3/IMAP), FTP for file transfer, Telnet for virtual terminals, DNS, HTTP, etc." },
+  { cat:"Computer Networks", q:"What is the broadcast address of subnet 192.168.10.0/28?",
+    opts:["192.168.10.15","192.168.10.28","192.168.10.0","192.168.10.4"], ans:0,
+    exp:"/28 = 16 addresses per subnet (2⁴). Network: 192.168.10.0, Broadcast: 192.168.10.0 + 15 = 192.168.10.15." },
+  { cat:"Computer Networks", q:"Parity bits required to detect and correct single-bit errors in an 8-bit data word (Hamming code):",
+    opts:["5","4","8","7"], ans:1,
+    exp:"Hamming code: 2^p ≥ p + d + 1. For d=8: 2⁴=16 ≥ 4+8+1=13 ✓. So 4 parity bits are needed." },
+  { cat:"Computer Networks", q:"Which TCP/IP layer is equivalent to the Transport layer in OSI?",
+    opts:["Application","Internet","End-to-End","Host-to-Host"], ans:3,
+    exp:"TCP/IP Host-to-Host (Transport) layer corresponds to OSI's Transport layer. It provides TCP (reliable) and UDP (unreliable) protocols." },
+  { cat:"Computer Networks", q:"Noiseless channel, bandwidth 3 kHz, 8 signal levels. Maximum data rate:",
+    opts:["18,000 bps","12,000 bps","14,000 bps","16,000 bps"], ans:0,
+    exp:"Nyquist theorem: Max rate = 2 × B × log₂(M) = 2 × 3000 × log₂(8) = 2 × 3000 × 3 = 18,000 bps." },
+  { cat:"Computer Networks", q:"In synchronous transmission:",
+    opts:["Each character sent with start/stop signals","Slower than asynchronous","Data sent in blocks with synchronization bits","All of the above"], ans:2,
+    exp:"Synchronous transmission sends data in blocks, using sync bits or clock signals for timing. It's faster than asynchronous (no per-character start/stop bits)." },
+  { cat:"Computer Networks", q:"Distance vector routing suffers from:",
+    opts:["Split horizon","Starvation","Looping","Count-to-infinity"], ans:3,
+    exp:"Count-to-infinity: In distance vector routing, routers keep incrementing hop counts for failed routes, causing routing loops. Split horizon partially mitigates this." },
+  { cat:"Computer Networks", q:"ICMP is used for:",
+    opts:["Error reporting","Error correction","File transfer","Assign address"], ans:0,
+    exp:"ICMP (Internet Control Message Protocol) reports errors (destination unreachable, TTL exceeded) and diagnostics (ping=echo request/reply)." },
+  { cat:"Computer Networks", q:"Which encoding technique guarantees a transition at the middle of each bit?",
+    opts:["NRZ","NRL","Manchester","AMI"], ans:2,
+    exp:"Manchester encoding has a guaranteed mid-bit transition (high→low = 1, low→high = 0), providing both data and clock signal." },
+  { cat:"Computer Networks", q:"TCP provides:",
+    opts:["Flow control","Congestion control","Reliable Transmission","All of the above"], ans:3,
+    exp:"TCP provides: reliable delivery (ACKs, retransmission), flow control (receiver window), and congestion control (slow start, AIMD)." },
+  { cat:"Computer Networks", q:"Which TCP feature helps with congestion control?",
+    opts:["Fragmentation","Slow start","Sequence Number","Acknowledgement Number"], ans:1,
+    exp:"TCP's slow start begins with a small congestion window and doubles it each RTT until a threshold, then grows linearly — core congestion control mechanism." },
+  { cat:"Computer Networks", q:"An organization with Class B wants subnets for 64 departments. Subnet mask:",
+    opts:["255.255.0.0","255.255.64.0","255.255.128.0","255.255.252.0"], ans:3,
+    exp:"Need at least 64 subnets: 2^n ≥ 64, so n=6 subnet bits. 16+6=22 bit mask = 255.255.252.0 (11111100 in 3rd octet)." },
+
+  // ── GATE: DATA COMMUNICATION & NETWORKING ────────────────────────
+  { cat:"GATE – Networks", q:"A noiseless channel has a bandwidth of 4 kHz and two signal levels. What is the maximum bit rate (Nyquist's theorem)?",
+    opts:["4,000 bps","8,000 bps","16,000 bps","32,000 bps"], ans:1,
+    exp:"Nyquist: Max Data Rate = 2 × B × log₂(L) = 2 × 4000 × log₂(2) = 2 × 4000 × 1 = 8,000 bps." },
+  { cat:"GATE – Networks", q:"Which encoding technique ensures a transition at the middle of every bit interval, providing built-in synchronization?",
+    opts:["Unipolar NRZ","Polar RZ","Manchester Encoding","Differential Manchester"], ans:2,
+    exp:"Manchester encoding guarantees a mid-bit transition: high→low for 1, low→high for 0. This embedded clock aids receiver synchronization." },
+  { cat:"GATE – Networks", q:"If a signal has a maximum frequency f, what is the minimum sampling rate for perfect reconstruction (Nyquist rate)?",
+    opts:["f","1.5f","2f","4f"], ans:2,
+    exp:"Nyquist–Shannon theorem: sampling rate ≥ 2f. Sampling below 2f causes aliasing — frequencies fold over each other causing distortion." },
+  { cat:"GATE – Networks", q:"In asynchronous transmission, why are start and stop bits used?",
+    opts:["For error correction","To synchronize the receiver's clock with the sender's for each byte","To increase transmission speed","To identify the source of the packet"], ans:1,
+    exp:"Each byte is framed by a start bit (0) and stop bit (1). These frame markers let the receiver re-synchronize its clock at the start of every character." },
+  { cat:"GATE – Networks", q:"Shannon's capacity formula defines the limit of data rate based on:",
+    opts:["Signal strength only","Bandwidth and noise levels","Number of signal levels","Propagation delay"], ans:1,
+    exp:"C = B × log₂(1 + S/N). Shannon's formula shows capacity depends on bandwidth B and signal-to-noise ratio. Even perfect coding cannot exceed this limit." },
+  { cat:"GATE – Networks", q:"Which of the following is true for a Cyclic Redundancy Check (CRC)?",
+    opts:["It uses addition to find the remainder","It uses binary division (XOR) with a generator polynomial","It can only detect single-bit errors","It is implemented at the Network Layer"], ans:1,
+    exp:"CRC appends a remainder obtained by XOR-dividing the data by a generator polynomial. The receiver performs the same division — a non-zero remainder indicates an error." },
+  { cat:"GATE – Networks", q:"In a Go-Back-N ARQ protocol with a 3-bit sequence number, what is the maximum sender window size?",
+    opts:["8","7","4","1"], ans:1,
+    exp:"With n-bit sequence numbers, Go-Back-N window size = 2ⁿ - 1 = 2³ - 1 = 7. (Selective Repeat uses 2^(n-1) = 4.)" },
+  { cat:"GATE – Networks", q:"Which is a primary advantage of Circuit Switching over Packet Switching?",
+    opts:["Higher efficiency for bursty traffic","No need for a dedicated path","Guaranteed constant bit rate and no congestion once established","Lower cost per connection"], ans:2,
+    exp:"Circuit switching reserves a dedicated path end-to-end. Once established, no queuing delay or bandwidth competition occurs — ideal for real-time voice/video." },
+  { cat:"GATE – Networks", q:"What is the main physical difference between STP and UTP cables?",
+    opts:["STP uses glass fibers; UTP uses copper","STP includes a foil or braided metal sheath around wire pairs","UTP is only used outdoors","STP has a lower maximum data rate than UTP"], ans:1,
+    exp:"STP (Shielded Twisted Pair) has a metallic foil/braid sheath around each pair or all pairs, providing protection against EMI and crosstalk." },
+  { cat:"GATE – Networks", q:"Minimum UTP cable category to support 10 Gbps over short distances (up to 55 m)?",
+    opts:["Cat5","Cat5e","Cat6","Cat3"], ans:2,
+    exp:"Cat6 has tighter twists and sometimes a plastic separator to reduce crosstalk, supporting 10GBase-T over 55 m. Cat5e supports only 1 Gbps." },
+  { cat:"GATE – Networks", q:"Why are terrestrial microwave antennas placed on high towers or mountain tops?",
+    opts:["To avoid interference from cellular phones","To ensure a clear Line-of-Sight due to the Earth's curvature","To protect from ground-level moisture","To increase the transmitted wave frequency"], ans:1,
+    exp:"Microwaves travel in straight lines. The Earth's curvature means stations need elevation (or ~40–50 km spacing) to maintain line-of-sight communication." },
+  { cat:"GATE – Networks", q:"How many usable host IP addresses are available in a /24 CIDR block?",
+    opts:["256","254","510","126"], ans:1,
+    exp:"/24 leaves 8 host bits → 2⁸ = 256 total. Subtract 2 (network address + broadcast address) = 254 usable host addresses." },
+  { cat:"GATE – Networks", q:"Network 192.168.1.0/26 — what is the subnet mask in dotted-decimal?",
+    opts:["255.255.255.0","255.255.255.128","255.255.255.192","255.255.255.240"], ans:2,
+    exp:"/26 means 26 bits set to 1. Last octet: 11000000 = 128+64 = 192. So subnet mask = 255.255.255.192." },
+  { cat:"GATE – Networks", q:"In which scenario is Flooding most likely to be an effective routing strategy?",
+    opts:["High-traffic commercial ISP backbone","Streaming 4K video","Military applications where many nodes might be destroyed","Routine file transfers on a stable LAN"], ans:2,
+    exp:"Flooding tries every possible path — if any path exists between source and destination, the packet gets through. Ideal where survivability outweighs efficiency." },
+  { cat:"GATE – Networks", q:"Which MAC protocol is used in Wireless LANs (Wi-Fi) to avoid collisions?",
+    opts:["CSMA/CD (Collision Detection)","CSMA/CA (Collision Avoidance)","Pure ALOHA","Reservation TDMA"], ans:1,
+    exp:"Wi-Fi (802.11) uses CSMA/CA — devices listen before transmitting and use acknowledgments. CSMA/CD cannot work wirelessly due to the hidden terminal problem." },
+  { cat:"GATE – Networks", q:"What is the purpose of Bit Stuffing in framing?",
+    opts:["To increase the data rate","To ensure the flag pattern does not appear in actual data","To align data with the clock","To compress the data"], ans:1,
+    exp:"Sender inserts a 0 after five consecutive 1s in the data stream, preventing the flag pattern (01111110) from accidentally appearing inside payload." },
+  { cat:"GATE – Networks", q:"How does a transparent bridge (Layer 2 Switch) build its forwarding table?",
+    opts:["By examining the destination MAC address","By examining the source MAC address of incoming frames","Through manual configuration","Using the ARP protocol"], ans:1,
+    exp:"A bridge learns by observing source MAC addresses of incoming frames and records which port each MAC address arrived on — called backward learning." },
+  { cat:"GATE – Networks", q:"Which routing algorithm is computationally expensive but avoids the Count-to-Infinity problem?",
+    opts:["Distance Vector Routing","Link State Routing","Flooding","Static Routing"], ans:1,
+    exp:"Link State Routing (e.g., OSPF) floods topology info to all routers. Each router independently runs Dijkstra's algorithm — no circular distance updates occur." },
+  { cat:"GATE – Networks", q:"IPv4 address 172.16.0.0/20 — how many host addresses are available?",
+    opts:["4094","4096","2046","1022"], ans:0,
+    exp:"/20 leaves 32-20=12 host bits. Total = 2¹² = 4096. Usable = 4096 - 2 = 4094 (subtract network and broadcast addresses)." },
+  { cat:"GATE – Networks", q:"Which protocol is used by a host to discover its own IP address when it only knows its MAC address?",
+    opts:["ARP","RARP / DHCP","ICMP","IGMP"], ans:1,
+    exp:"RARP sends a broadcast with MAC address to get the IP address. Modern networks use DHCP instead — it provides IP, gateway, DNS, and more via MAC identification." },
+  { cat:"GATE – Networks", q:"In IP fragmentation, which field is used to reassemble fragments in the correct order?",
+    opts:["Fragment Offset","TTL","Protocol","Type of Service"], ans:0,
+    exp:"Fragment Offset indicates where in the original datagram this fragment belongs. The Identification field groups fragments; Fragment Offset orders them." },
+  { cat:"GATE – Networks", q:"Which logic gate is commonly used for generating parity?",
+    opts:["AND","OR","XOR","NAND"], ans:2,
+    exp:"XOR (exclusive OR) outputs 1 when an odd number of inputs are 1. Chaining XOR gates across all data bits naturally computes even parity." },
+  { cat:"GATE – Networks", q:"What is the primary function of ICMP Echo Request and Echo Reply?",
+    opts:["Data encryption","Network reachability testing (Ping)","Assigning IP addresses","Routing table updates"], ans:1,
+    exp:"ICMP Echo Request (Type 8) and Echo Reply (Type 0) are used by the ping utility to test if a host is reachable and measure round-trip time (RTT)." },
+  { cat:"GATE – Networks", q:"During TCP Congestion Control, what happens when a Triple Duplicate ACK is received?",
+    opts:["Sender enters Slow Start (Window = 1)","Sender performs Fast Retransmit and Fast Recovery","The connection is terminated","The sender ignores it and continues"], ans:1,
+    exp:"Triple duplicate ACK signals a lost segment without full timeout. TCP immediately retransmits (Fast Retransmit) then halves cwnd instead of resetting to 1 (Fast Recovery)." },
+  { cat:"GATE – Networks", q:"Which protocol uses a pseudo-header to calculate its checksum?",
+    opts:["IP","TCP and UDP","Ethernet","HTTP"], ans:1,
+    exp:"Both TCP and UDP include a pseudo-header (source IP, destination IP, protocol, length) in their checksum calculation to detect misdelivered segments." },
+  { cat:"GATE – Networks", q:"Which of the following is a stateless application layer protocol?",
+    opts:["FTP","POP3","HTTP","Telnet"], ans:2,
+    exp:"HTTP is stateless — the server retains no session memory between requests. Cookies/sessions are application-level workarounds, not part of the protocol itself." },
+  { cat:"GATE – Networks", q:"What is the main disadvantage of the UDP protocol?",
+    opts:["High overhead","Connection-oriented delay","Lack of flow and error control","Inability to send broadcast packets"], ans:2,
+    exp:"UDP is a best-effort protocol — it provides no acknowledgment, no retransmission, no flow control, and no congestion control. Speed is prioritized over reliability." },
+  { cat:"GATE – Networks", q:"In the OSI model, which layer is responsible for dialogue control and token management?",
+    opts:["Transport Layer","Session Layer","Presentation Layer","Application Layer"], ans:1,
+    exp:"Session Layer manages communication sessions: dialogue control (half/full duplex), token management (preventing simultaneous writes), and synchronization checkpoints." },
+  { cat:"GATE – Networks", q:"What is the Hamming distance between codewords 10101 and 11110?",
+    opts:["2","3","4","5"], ans:1,
+    exp:"XOR the two: 10101 ⊕ 11110 = 01011. Count the 1s: three positions differ → Hamming distance = 3." },
+  { cat:"GATE – Networks", q:"In Go-Back-N, propagation delay = 20 ms, frame transmission time = 1 ms. Minimum window size for 100% utilization:",
+    opts:["21","40","41","20"], ans:2,
+    exp:"Efficiency = W / (1 + 2a) where a = propagation/transmission = 20. For 100%: W ≥ 1 + 2×20 = 41." },
+
+  // ── OOP FUNDAMENTALS ────────────────────────────────────────────
+  { cat:"OOP Fundamentals", q:"What is the main purpose of Object-Oriented Programming (OOP)?",
+    opts:["To execute programs faster","To organize code using objects","To avoid using functions","To write code without variables"], ans:1,
+    exp:"OOP organizes software around objects — data structures containing data (attributes) and code (methods). This improves modularity, reusability, and maintainability." },
+  { cat:"OOP Fundamentals", q:"Which of the following is NOT a principle of OOP?",
+    opts:["Encapsulation","Inheritance","Compilation","Polymorphism"], ans:2,
+    exp:"The four OOP pillars are Encapsulation, Inheritance, Polymorphism, and Abstraction. Compilation is a language processing step, not an OOP principle." },
+  { cat:"OOP Fundamentals", q:"In Java, an object is created using:",
+    opts:["class keyword","new keyword","static keyword","void keyword"], ans:1,
+    exp:"The 'new' keyword allocates memory on the heap, calls the constructor, and returns a reference to the newly created object." },
+  { cat:"OOP Fundamentals", q:"Which keyword is used to inherit a class in Java?",
+    opts:["implements","inherits","extends","super"], ans:2,
+    exp:"'extends' establishes an IS-A relationship. 'implements' is used for interfaces; 'super' refers to the parent class." },
+  { cat:"OOP Fundamentals", q:"Which OOP concept is achieved using the 'private' access modifier?",
+    opts:["Inheritance","Encapsulation","Polymorphism","Abstraction"], ans:1,
+    exp:"Encapsulation bundles data and methods together and restricts direct access. 'private' hides internal state, forcing access through public getter/setter methods." },
+  { cat:"OOP Fundamentals", q:"Which best describes abstraction?",
+    opts:["Hiding implementation details","Reusing code through inheritance","Overloading methods","Using multiple classes"], ans:0,
+    exp:"Abstraction exposes only the essential features of an object while hiding the internal implementation. Abstract classes and interfaces are key tools." },
+  { cat:"OOP Fundamentals", q:"Which keyword implements an interface in Java?",
+    opts:["extends","implements","interface","abstract"], ans:1,
+    exp:"'implements' is used when a class provides concrete implementations for all methods declared in an interface." },
+  { cat:"OOP Fundamentals", q:"What is method overloading?",
+    opts:["Same method name with different parameters","Same method name in different classes","Different method names with same parameters","Calling a method inside itself"], ans:0,
+    exp:"Method overloading (compile-time polymorphism) allows multiple methods with the same name but different parameter lists within the same class." },
+  { cat:"OOP Fundamentals", q:"What is method overriding?",
+    opts:["Same method name with different parameters","Redefining a superclass method in subclass","Defining methods in an interface","Using static methods"], ans:1,
+    exp:"Method overriding (runtime polymorphism) allows a subclass to provide a specific implementation of a method already defined in its superclass." },
+  { cat:"OOP Fundamentals", q:"Which keyword refers to the current object in Java?",
+    opts:["this","super","current","self"], ans:0,
+    exp:"'this' refers to the current instance of the class. It's used to distinguish instance variables from parameters, and to call other constructors in the same class." },
+  { cat:"OOP Fundamentals", q:"Which keyword calls the superclass constructor in Java?",
+    opts:["this()","super()","base()","parent()"], ans:1,
+    exp:"super() calls the parent class constructor. It must be the first statement in a constructor. If omitted, Java inserts a default no-arg super() call automatically." },
+  { cat:"OOP Fundamentals", q:"Which is true about constructors in Java?",
+    opts:["They must have a return type","They are called automatically when an object is created","They cannot be overloaded","They are inherited"], ans:1,
+    exp:"Constructors are automatically invoked by the 'new' keyword. They have no return type (not even void) and are NOT inherited by subclasses." },
+  { cat:"OOP Fundamentals", q:"What is the default value of an object reference variable in Java?",
+    opts:["0","null","undefined","empty"], ans:1,
+    exp:"Uninitialized object references default to null in Java. Attempting to call a method on null results in a NullPointerException." },
+  { cat:"OOP Fundamentals", q:"Which is an example of runtime polymorphism?",
+    opts:["Method overloading","Method overriding","Constructor overloading","Operator overloading"], ans:1,
+    exp:"Runtime (dynamic) polymorphism is achieved through method overriding. The JVM determines which method to call at runtime based on the actual object type." },
+  { cat:"OOP Fundamentals", q:"Which access modifier allows visibility only within the same package?",
+    opts:["private","protected","default","public"], ans:2,
+    exp:"Default (package-private) access has no keyword. Members are visible to all classes in the same package but not to classes outside it." },
+  { cat:"OOP Fundamentals", q:"Which is used to achieve multiple inheritance in Java?",
+    opts:["Classes","Interfaces","Constructors","Packages"], ans:1,
+    exp:"Java doesn't support multiple class inheritance (diamond problem). A class can implement multiple interfaces, achieving a form of multiple inheritance." },
+  { cat:"OOP Fundamentals", q:"An abstract class can:",
+    opts:["Be instantiated directly","Contain both abstract and non-abstract methods","Contain only abstract methods","Contain no methods"], ans:1,
+    exp:"Abstract classes can have a mix: concrete methods with implementation AND abstract methods (no body). They cannot be instantiated directly." },
+  { cat:"OOP Fundamentals", q:"Which is true about interfaces in Java?",
+    opts:["They can have instance variables","They can be instantiated","They can have abstract methods","They can have constructors"], ans:2,
+    exp:"Interfaces declare abstract methods (implicitly public abstract). Since Java 8, they can also have default and static methods. They cannot be instantiated." },
+  { cat:"OOP Fundamentals", q:"Which keyword prevents method overriding in Java?",
+    opts:["static","final","private","const"], ans:1,
+    exp:"Declaring a method as 'final' prevents subclasses from overriding it. A 'final' class cannot be extended at all." },
+  { cat:"OOP Fundamentals", q:"Which keyword prevents inheritance in Java?",
+    opts:["final","static","private","sealed"], ans:0,
+    exp:"A 'final' class cannot be subclassed. Examples: String, Integer, and other wrapper classes in Java are final." },
+  { cat:"OOP Fundamentals", q:"Which is NOT a feature of Java?",
+    opts:["Platform independent","Pointer arithmetic","Automatic garbage collection","Object-oriented"], ans:1,
+    exp:"Java deliberately omits pointer arithmetic for security and simplicity. Memory management is handled automatically by the JVM garbage collector." },
+  { cat:"OOP Fundamentals", q:"Which is the entry point method of a Java program?",
+    opts:["start()","main()","run()","init()"], ans:1,
+    exp:"public static void main(String[] args) is the JVM entry point. 'static' means it can be called without creating an object; 'void' means no return value." },
+  { cat:"OOP Fundamentals", q:"Which is true about static methods in Java?",
+    opts:["They can access instance variables directly","They belong to the class, not objects","They can be overridden","They require an object to call"], ans:1,
+    exp:"Static methods belong to the class itself. They cannot access instance variables (non-static) directly. They are called via ClassName.method()." },
+  { cat:"OOP Fundamentals", q:"Which keywords are used to handle exceptions in Java?",
+    opts:["catch","try","throw","All of the above"], ans:3,
+    exp:"Exception handling uses: try (guarded block), catch (handler), throw (explicitly throw), throws (declare), and finally (always executes)." },
+  { cat:"OOP Fundamentals", q:"Which is used for dynamic method dispatch?",
+    opts:["Method overloading","Method overriding","Constructor calling","Variable hiding"], ans:1,
+    exp:"Dynamic method dispatch (runtime polymorphism): the JVM resolves which overridden method to call at runtime based on the actual type of the object, not the reference type." },
+  { cat:"OOP Fundamentals", q:"What is the relationship between a class and an object?",
+    opts:["Object is a blueprint of class","Class is an instance of object","Class is a blueprint; object is an instance","They are unrelated"], ans:2,
+    exp:"A class is a template/blueprint defining structure and behavior. An object is a specific instance created from that blueprint using the 'new' keyword." },
+  { cat:"OOP Fundamentals", q:"Which describes encapsulation?",
+    opts:["Binding data and methods together","Using many classes","Hiding class names","Calling methods repeatedly"], ans:0,
+    exp:"Encapsulation wraps data (attributes) and methods (behavior) into a single unit (class) and controls access via access modifiers." },
+  { cat:"OOP Fundamentals", q:"What does JVM stand for?",
+    opts:["Java Virtual Machine","Java Variable Method","Joint Virtual Memory","Java Version Manager"], ans:0,
+    exp:"The JVM (Java Virtual Machine) executes Java bytecode, providing platform independence. It handles memory management, garbage collection, and security." },
+
+  // ── OS GATE QUESTIONS ────────────────────────────────────────────
+  { cat:"OS – GATE", q:"Which statement(s) about CPU scheduling are correct? (A) Turnaround time includes waiting time (C) Round-robin can be used without knowing process CPU times (D) Preemptive scheduling needs hardware support",
+    opts:["Only A","A and C only","A, C and D","B and D only"], ans:2,
+    exp:"A is TRUE: turnaround = completion - arrival (includes waiting). C is TRUE: RR uses time quanta regardless of burst time. D is TRUE: preemption requires timer interrupts (hardware). B is FALSE: OS also minimizes wait time." },
+  { cat:"OS – GATE", q:"Which process state transitions are TRUE? I: Running→Ready  II: Ready→Running  III: Blocked→Running  IV: Blocked→Ready",
+    opts:["I, II, and III only","II and III only","I, II, and IV only","I, II, III and IV"], ans:2,
+    exp:"I✓ (preemption), II✓ (dispatch), IV✓ (I/O completion moves blocked to ready). III✗ — a blocked process goes to Ready first (when I/O completes), then to Running." },
+  { cat:"OS – GATE", q:"S1: Paging incurs memory overhead. S4: Paging helps solve external fragmentation. Which are true?",
+    opts:["S1 and S2","S1 and S4","S3 and S4","S3 only"], ans:1,
+    exp:"S1 TRUE: page tables consume memory. S4 TRUE: paging maps any free frame to any logical page, eliminating external fragmentation. S2 FALSE: multilevel paging handles large address spaces, not different page sizes. S3 FALSE: smaller page size reduces internal fragmentation." },
+  { cat:"OS – GATE", q:"Which type of OS allows multiple users to use the computer simultaneously?",
+    opts:["Batch OS","Time-sharing OS","Single-user OS","Real-time OS"], ans:1,
+    exp:"Time-sharing OS (multiprogramming) rapidly switches CPU among users, giving each the illusion of dedicated access. UNIX and Linux are classic examples." },
+  { cat:"OS – GATE", q:"The core of an operating system is called:",
+    opts:["Shell","Kernel","Compiler","Loader"], ans:1,
+    exp:"The kernel is the OS core — it manages hardware, memory, processes, and system calls. It runs in privileged mode; user programs run in user mode." },
+  { cat:"OS – GATE", q:"Which is NOT a process scheduling algorithm?",
+    opts:["FCFS","SJF","LRU","Round Robin"], ans:2,
+    exp:"LRU (Least Recently Used) is a page replacement algorithm for virtual memory, not a CPU scheduling algorithm. FCFS, SJF, and Round Robin are CPU schedulers." },
+  { cat:"OS – GATE", q:"In Round Robin scheduling, the time slice is also called:",
+    opts:["Burst time","Quantum","Turnaround time","Latency"], ans:1,
+    exp:"Each process gets a fixed time quantum (time slice). When it expires, the process is preempted and placed at the back of the ready queue." },
+  { cat:"OS – GATE", q:"Which IPC mechanism is used for communication between processes on the same machine?",
+    opts:["Socket","Shared Memory","RPC","HTTP"], ans:1,
+    exp:"Shared memory is the fastest IPC — processes share a memory region directly. Sockets and RPC also work locally but are designed for network communication." },
+  { cat:"OS – GATE", q:"Deadlock can occur when:",
+    opts:["Resources are plentiful","Processes are independent","There is circular wait","CPU is idle"], ans:2,
+    exp:"Circular wait is one of four Coffman conditions for deadlock: each process waits for a resource held by the next in a cycle." },
+  { cat:"OS – GATE", q:"Which is NOT a necessary condition for deadlock?",
+    opts:["Mutual exclusion","Hold and wait","Preemption","Circular wait"], ans:2,
+    exp:"The four necessary conditions are: Mutual exclusion, Hold and wait, No preemption, and Circular wait. Preemption actually PREVENTS deadlock." },
+  { cat:"OS – GATE", q:"Banker's algorithm is used for:",
+    opts:["Deadlock prevention","Deadlock avoidance","Deadlock detection","Deadlock recovery"], ans:1,
+    exp:"Banker's algorithm is a deadlock avoidance algorithm. It checks if granting a resource request keeps the system in a safe state before allocating." },
+  { cat:"OS – GATE", q:"Starvation is also known as:",
+    opts:["Deadlock","Indefinite blocking","Thrashing","Paging"], ans:1,
+    exp:"Starvation (indefinite blocking) occurs when a low-priority process is perpetually denied CPU time. Aging — gradually increasing priority — is the solution." },
+  { cat:"OS – GATE", q:"Which memory allocation scheme suffers from external fragmentation?",
+    opts:["Paging","Segmentation","Fixed partitioning","Demand paging"], ans:1,
+    exp:"Segmentation divides memory into variable-size segments. Free segments of different sizes leave gaps that cannot accommodate new segments — external fragmentation." },
+  { cat:"OS – GATE", q:"Paging helps to eliminate:",
+    opts:["Internal fragmentation","External fragmentation","Thrashing","Starvation"], ans:1,
+    exp:"Paging eliminates external fragmentation because any free frame can be assigned to any page. Internal fragmentation may still occur in the last page of a process." },
+  { cat:"OS – GATE", q:"In segmentation, memory is divided into:",
+    opts:["Fixed-size blocks","Variable-size segments","Pages","Frames"], ans:1,
+    exp:"Segments correspond to logical program units (code, stack, heap). Each segment has a variable size, making it more programmer-friendly but prone to external fragmentation." },
+  { cat:"OS – GATE", q:"Virtual memory allows execution of processes that are:",
+    opts:["Larger than physical memory","Smaller than physical memory","Only CPU-bound","Only I/O-bound"], ans:0,
+    exp:"Virtual memory uses disk as an extension of RAM. Only the needed pages (working set) are kept in RAM; the rest remain on disk until required." },
+  { cat:"OS – GATE", q:"Demand paging means:",
+    opts:["All pages loaded at start","Pages loaded when needed","Pages swapped out periodically","Paging disabled"], ans:1,
+    exp:"Demand paging loads a page into memory only when a page fault occurs (i.e., the page is accessed but not currently in RAM). This reduces initial load time." },
+  { cat:"OS – GATE", q:"Which page replacement algorithm replaces the page not used for the longest future period?",
+    opts:["FIFO","LRU","Optimal (OPT)","Second chance"], ans:2,
+    exp:"Optimal (Bélády's) algorithm has the best performance but is not implementable in practice since it requires future knowledge of page references." },
+  { cat:"OS – GATE", q:"FIFO page replacement may suffer from:",
+    opts:["Belady's anomaly","Thrashing","Deadlock","Starvation"], ans:0,
+    exp:"Belady's anomaly: with FIFO, adding more physical frames can paradoxically increase page faults. LRU and OPT do not exhibit this anomaly." },
+  { cat:"OS – GATE", q:"Which disk scheduling algorithm minimizes total head movement?",
+    opts:["FCFS","SSTF","SCAN","C-SCAN"], ans:1,
+    exp:"SSTF (Shortest Seek Time First) always services the closest request, minimizing seek distance. However, it can cause starvation for distant requests." },
+  { cat:"OS – GATE", q:"SCAN disk scheduling is also called:",
+    opts:["Elevator algorithm","Shortest seek","Circular scan","Random scheduling"], ans:0,
+    exp:"SCAN (elevator algorithm) moves the disk arm in one direction servicing requests, then reverses — like an elevator going up then down." },
+  { cat:"OS – GATE", q:"C-SCAN algorithm services requests:",
+    opts:["In one direction only","In both directions","Randomly","Only at center"], ans:0,
+    exp:"C-SCAN (Circular SCAN) services requests in one direction only, then jumps back to the beginning and sweeps again — providing more uniform wait times than SCAN." },
+  { cat:"OS – GATE", q:"Which file allocation method is best for sequential access?",
+    opts:["Indexed","Linked","Contiguous","Hashed"], ans:2,
+    exp:"Contiguous allocation stores all blocks sequentially on disk. Sequential reads are very fast with minimal seeks. Drawback: external fragmentation and fixed file size." },
+  { cat:"OS – GATE", q:"Which directory structure allows sharing of files?",
+    opts:["Single-level","Two-level","Tree","Acyclic graph"], ans:3,
+    exp:"Acyclic graph directory structure allows files and directories to be shared using links (hard links or symbolic links) without creating cycles." },
+  { cat:"OS – GATE", q:"A system call is used for:",
+    opts:["Compiling programs","Accessing OS services","Formatting disks","Running antivirus"], ans:1,
+    exp:"System calls are the interface between user programs and the OS kernel. Examples: read(), write(), fork(), exec(), open(), close()." },
+  { cat:"OS – GATE", q:"Context switching occurs when:",
+    opts:["A process terminates","CPU changes from one process to another","Disk is formatted","Memory is full"], ans:1,
+    exp:"Context switching saves the state (PCB) of the current process and restores the state of the next process to run. It has overhead and should be minimized." },
+  { cat:"OS – GATE", q:"The purpose of a shell is to:",
+    opts:["Manage memory","Provide user interface to the OS","Schedule CPU","Control hardware directly"], ans:1,
+    exp:"The shell is a command-line interpreter providing a user interface to the OS. It reads commands, interprets them, and invokes OS system calls." },
+  { cat:"OS – GATE", q:"Which is an example of a real-time OS?",
+    opts:["Windows 10","Linux","VxWorks","MS-DOS"], ans:2,
+    exp:"VxWorks is a real-time OS used in embedded systems (spacecraft, medical devices, automotive). It provides deterministic response times with hard real-time guarantees." },
+  { cat:"OS – GATE", q:"Which scheduling algorithm is non-preemptive?",
+    opts:["Round Robin","SRTF","FCFS","Preemptive Priority"], ans:2,
+    exp:"FCFS (First-Come First-Served) is non-preemptive — a process runs to completion once it gets the CPU. SJF can be either; SRTF and Round Robin are preemptive." },
+  { cat:"OS – GATE", q:"SRTF stands for:",
+    opts:["Shortest Remaining Time First","Shortest Response Time First","System Response Time Function","Scheduled Round Time First"], ans:0,
+    exp:"SRTF is the preemptive version of SJF. When a new process arrives with a shorter burst time than the remaining time of the current process, it preempts it." },
+];
+
+let questions = [];
+let current = 0;
+let correct = 0;
+let wrong = 0;
+let answered = false;
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function startQuiz() {
+  questions = shuffle(ALL_QUESTIONS);
+  current = 0; correct = 0; wrong = 0;
+  document.getElementById('score-c').textContent = 0;
+  document.getElementById('score-w').textContent = 0;
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('quiz-wrap').style.display = 'block';
+  showQuestion();
+}
+
+function showQuestion() {
+  answered = false;
+  const q = questions[current];
+  const total = questions.length;
+
+  document.getElementById('q-counter').textContent = `Q ${current+1} / ${total}`;
+  document.getElementById('prog-fill').style.width = `${(current / total) * 100}%`;
+  document.getElementById('q-cat').textContent = q.cat;
+  document.getElementById('q-text').textContent = q.q;
+
+  // Shuffle options but track correct
+  const indices = shuffle([0,1,2,3]);
+  const opts = document.getElementById('opts');
+  opts.innerHTML = '';
+  const letters = ['A','B','C','D'];
+
+  indices.forEach((origIdx, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.innerHTML = `<span class="opt-letter">${letters[i]}</span>${q.opts[origIdx]}`;
+    btn.dataset.orig = origIdx;
+    btn.onclick = () => handleAnswer(btn, origIdx === q.ans, q.ans, indices);
+    opts.appendChild(btn);
+  });
+
+  const exp = document.getElementById('explanation');
+  exp.className = 'explanation';
+  exp.style.display = 'none';
+  document.getElementById('next-btn').className = 'next-btn';
+
+  // Re-trigger animation
+  const card = document.getElementById('q-card');
+  card.style.animation = 'none';
+  card.offsetHeight;
+  card.style.animation = '';
+}
+
+function handleAnswer(clickedBtn, isCorrect, correctOrigIdx, shuffledIndices) {
+  if (answered) return;
+  answered = true;
+
+  const allBtns = document.querySelectorAll('.option-btn');
+
+  allBtns.forEach(btn => {
+    btn.disabled = true;
+    const orig = parseInt(btn.dataset.orig);
+    if (orig === correctOrigIdx) {
+      btn.classList.add(isCorrect && btn === clickedBtn ? 'correct' : 'reveal-correct');
+    }
+  });
+
+  if (isCorrect) {
+    clickedBtn.classList.remove('reveal-correct');
+    clickedBtn.classList.add('correct');
+    correct++;
+    document.getElementById('score-c').textContent = correct;
+  } else {
+    clickedBtn.classList.add('wrong');
+    // highlight the correct one
+    allBtns.forEach(btn => {
+      if (parseInt(btn.dataset.orig) === correctOrigIdx) {
+        btn.classList.remove('reveal-correct');
+        btn.classList.add('reveal-correct');
+      }
+    });
+    wrong++;
+    document.getElementById('score-w').textContent = wrong;
+  }
+
+  // Show explanation
+  const q = questions[current];
+  const exp = document.getElementById('explanation');
+  const verdict = document.getElementById('exp-verdict');
+  const body = document.getElementById('exp-body');
+
+  exp.style.display = 'block';
+  exp.className = 'explanation show ' + (isCorrect ? 'correct-exp' : 'wrong-exp');
+  verdict.className = 'exp-verdict ' + (isCorrect ? 'c' : 'w');
+  verdict.textContent = isCorrect ? '✓ Correct!' : '✗ Incorrect';
+  body.textContent = q.exp;
+
+  document.getElementById('next-btn').className = 'next-btn show';
+}
+
+function nextQuestion() {
+  current++;
+  if (current >= questions.length) {
+    showResults();
+  } else {
+    showQuestion();
+  }
+}
+
+function showResults() {
+  document.getElementById('quiz-wrap').style.display = 'none';
+  const res = document.getElementById('results');
+  res.style.display = 'block';
+
+  const total = questions.length;
+  const pct = Math.round((correct / total) * 100);
+
+  document.getElementById('ring-pct').textContent = pct + '%';
+  document.getElementById('res-total').textContent = `${total} Questions`;
+  document.getElementById('res-correct').textContent = `${correct} Correct`;
+  document.getElementById('res-wrong').textContent = `${wrong} Wrong`;
+
+  const circumference = 2 * Math.PI * 60;
+  const offset = circumference - (pct / 100) * circumference;
+  const ring = document.getElementById('ring-fill');
+  ring.style.strokeDasharray = circumference;
+  ring.style.strokeDashoffset = circumference;
+  setTimeout(() => { ring.style.strokeDashoffset = offset; }, 100);
+
+  let title = pct >= 80 ? '🎉 Excellent Work!' : pct >= 60 ? '👍 Good Job!' : pct >= 40 ? '📚 Keep Studying!' : '💪 Try Again!';
+  let sub = pct >= 80 ? 'You have a strong grasp of ITT 308!' : pct >= 60 ? 'Solid performance — review the missed topics.' : 'Review the course material and try again.';
+  document.getElementById('res-title').textContent = title;
+  document.getElementById('res-sub').textContent = sub;
+
+  ring.setAttribute('stroke', pct >= 80 ? '#22c55e' : pct >= 60 ? '#5b8dee' : '#ef4444');
+}
+
+startQuiz();
+</script>
+</body>
+</html>
